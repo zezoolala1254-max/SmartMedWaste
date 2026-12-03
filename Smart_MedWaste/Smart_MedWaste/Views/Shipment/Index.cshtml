@@ -1,0 +1,108 @@
+﻿@model IEnumerable<Smart_MedWaste.Models.Shipment>
+@using Smart_MedWaste.Models
+
+@{
+    ViewData["Title"] = "Shipments";
+    ViewData["PageTheme"] = "shipments";
+}
+
+<div class="container py-3">
+    <div class="page-hero d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Medical Waste Shipments</h2>
+            <p class="text-muted mb-0">Track shipment stages, inspect logs, and open full shipment details.</p>
+        </div>
+
+        @if(User.IsInRole("Facility") || User.IsInRole("Admin"))
+        {
+            <div class="action-hint-box" style="--accent-primary: #059669;">
+                <a asp-controller="Shipment" asp-action="Create" class="btn btn-success px-3 fw-semibold">
+                    + Register New Shipment
+                </a>
+                <div class="action-hint-text">
+                    Creates a new shipment record starting in Registered status and links your facility.
+                </div>
+            </div>
+        }
+    </div>
+
+    @if(TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success rounded-3">@TempData["SuccessMessage"]</div>
+    }
+
+    @if(TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger rounded-3">@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="shipment-panel">
+        @if(!Model.Any())
+        {
+            <div class="text-center py-5">
+                <h5 class="fw-semibold mb-2">No shipments found yet</h5>
+                <p class="text-muted mb-3">Once shipments are registered, they will appear here with their live status.</p>
+                @if(User.IsInRole("Facility") || User.IsInRole("Admin"))
+                {
+                    <a asp-controller="Shipment" asp-action="Create" class="btn btn-accent px-4">
+                        Create First Shipment
+                    </a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table shipment-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>#ID</th>
+                            <th>Status</th>
+                            <th>Facility ID</th>
+                            <th>Carrier ID</th>
+                            <th>Station ID</th>
+                            <th>Created At (UTC)</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach(var item in Model)
+                        {
+                            var statusClass = item.Status switch
+                            {
+                                ShipmentStatus.Registered => "status-registered",
+                                ShipmentStatus.PickedUp => "status-pickedup",
+                                ShipmentStatus.InTransit => "status-intransit",
+                                ShipmentStatus.Arrived => "status-arrived",
+                                ShipmentStatus.Processed => "status-processed",
+                                ShipmentStatus.Cancelled => "status-cancelled",
+                                _ => "status-registered"
+                            };
+
+                            <tr>
+                                <td class="fw-semibold">#@item.Id</td>
+                                <td>
+                                    <span class="status-pill @statusClass">@item.Status</span>
+                                </td>
+                                <td>@(item.FacilityId?.ToString() ?? "-")</td>
+                                <td>@(item.CarrierId?.ToString() ?? "-")</td>
+                                <td>@(item.StationId?.ToString() ?? "-")</td>
+                                <td class="text-muted small">@item.CreateAt.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td class="text-end">
+                                    <div class="d-inline-block text-start action-hint-box py-1 px-2" style="--accent-primary: #4f46e5;">
+                                        <a asp-controller="Shipment" asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-accent px-3">
+                                            Inspect &amp; Manage
+                                        </a>
+                                        <div class="action-hint-text">
+                                            Opens QR code, tracking timeline, status updates, and cancellation controls.
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,67 @@
+﻿@model Smart_MedWaste.Models.Facility
+
+@{
+    ViewData["Title"] = "Create Facility";
+    ViewData["PageTheme"] = "facilities";
+}
+
+<div class="container py-3">
+    <div class="page-hero mb-4">
+        <span class="select-entity-badge">Medical Facilities</span>
+        <h2 class="fw-bold mb-1">Create Facility</h2>
+        <p class="text-muted mb-0">Add a healthcare facility with its address and license number.</p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="shipment-panel">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label fw-semibold"></label>
+                        <input asp-for="Name" class="form-control auth-input" placeholder="Enter facility name" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Address" class="form-label fw-semibold"></label>
+                        <input asp-for="Address" class="form-control auth-input" placeholder="Enter facility address" />
+                        <span asp-validation-for="Address" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="LicenseNumber" class="form-label fw-semibold"></label>
+                        <input asp-for="LicenseNumber" class="form-control auth-input" placeholder="Enter license number" />
+                        <span asp-validation-for="LicenseNumber" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                        <div class="action-hint-box flex-grow-1" style="--accent-primary: #059669;">
+                            <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">
+                                Save Facility
+                            </button>
+                            <div class="action-hint-text">
+                                Saves the new facility and returns to the facilities list.
+                            </div>
+                        </div>
+
+                        <div class="action-hint-box" style="--accent-primary: #64748b;">
+                            <a asp-action="Index" class="btn btn-outline-secondary py-2 px-4">
+                                Back to List
+                            </a>
+                            <div class="action-hint-text">
+                                Returns to the facilities list without saving.
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

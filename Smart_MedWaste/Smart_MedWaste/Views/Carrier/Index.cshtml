@@ -1,0 +1,82 @@
+﻿@model IEnumerable<Smart_MedWaste.Models.Carrier>
+
+@{
+    ViewData["Title"] = "Carriers";
+    ViewData["PageTheme"] = "carriers";
+}
+
+<div class="container py-3">
+    <div class="page-hero d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <span class="select-entity-badge">Fleet &amp; Logistics</span>
+            <h1 class="fw-bold mb-1">Carriers</h1>
+            <p class="text-muted mb-0">Manage registered waste transport carriers, license plates, and addresses.</p>
+        </div>
+
+        <div class="action-hint-box" style="--accent-primary: #0369a1;">
+            <a asp-action="Create" class="btn btn-accent px-3 fw-semibold">
+                + Add Carrier
+            </a>
+            <div class="action-hint-text">
+                Opens the form to register a new carrier account/entity in the system.
+            </div>
+        </div>
+    </div>
+
+    <div class="shipment-panel">
+        @if(Model == null || !Model.Any())
+        {
+            <div class="text-center py-5">
+                <h5 class="fw-semibold mb-2">No carriers registered yet</h5>
+                <p class="text-muted mb-3">Add a carrier so transport teams can pick up and deliver shipments.</p>
+                <a asp-action="Create" class="btn btn-accent px-4">+ Add First Carrier</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table shipment-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>License Plate</th>
+                            <th>Address</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach(var item in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@item.Name</td>
+                                <td><span class="status-pill status-registered">@item.LicensePlate</span></td>
+                                <td>@item.Address</td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex flex-wrap justify-content-end gap-2 text-start">
+                                        <div class="action-hint-box py-1 px-2" style="--accent-primary: #d97706;">
+                                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning fw-semibold px-3">
+                                                Edit Carrier
+                                            </a>
+                                            <div class="action-hint-text">
+                                                Updates carrier name, license plate, or address details.
+                                            </div>
+                                        </div>
+
+                                        <div class="action-hint-box py-1 px-2" style="--accent-primary: #dc2626;">
+                                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger fw-semibold px-3">
+                                                Delete
+                                            </a>
+                                            <div class="action-hint-text">
+                                                Reviews carrier details before permanently removing this record.
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

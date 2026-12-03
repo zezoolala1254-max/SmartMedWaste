@@ -1,0 +1,249 @@
+﻿@model Smart_MedWaste.Models.Shipment
+@using Smart_MedWaste.Models
+
+@{
+    ViewData["Title"] = $"Shipment #{Model.Id} Details";
+    ViewData["PageTheme"] = "details";
+    var qrBase64 = ViewBag.QrCodeBase64 as string;
+    var isCancelled = Model.Status == ShipmentStatus.Cancelled;
+    var isAdmin = User.IsInRole("Admin");
+    var canUpdateStatus = User.IsInRole("Admin") || User.IsInRole("Carrier") || User.IsInRole("Station");
+    var canCancelShipment = (User.IsInRole("Admin") || User.IsInRole("Facility") || User.IsInRole("Carrier")) &&
+                            (!isCancelled || isAdmin) &&
+                            Model.Status != ShipmentStatus.Processed;
+
+    var statusClass = Model.Status switch
+    {
+        ShipmentStatus.Registered => "status-registered",
+        ShipmentStatus.PickedUp => "status-pickedup",
+        ShipmentStatus.InTransit => "status-intransit",
+        ShipmentStatus.Arrived => "status-arrived",
+        ShipmentStatus.Processed => "status-processed",
+        ShipmentStatus.Cancelled => "status-cancelled",
+        _ => "status-registered"
+    };
+}
+
+<div class="container py-3">
+    <div class="page-hero d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h2 class="fw-bold mb-0">Shipment #@Model.Id</h2>
+                <span class="status-pill @statusClass">@Model.Status</span>
+            </div>
+            <p class="text-muted mb-0">Full lifecycle view, tracking history, processing record, and role actions.</p>
+        </div>
+
+        <div class="action-hint-box" style="--accent-primary: #4f46e5;">
+            <a asp-action="Index" class="btn btn-outline-secondary px-3">
+                &larr; Back to Shipments
+            </a>
+            <div class="action-hint-text">
+                Returns to the main shipments overview table.
+            </div>
+        </div>
+    </div>
+
+    @if(TempData["AdminCancellationAlert"] != null && isAdmin)
+    {
+        <div class="alert alert-warning rounded-3 shadow-sm mb-4">
+            <strong>Admin Cancellation Alert:</strong> @TempData["AdminCancellationAlert"]
+        </div>
+    }
+
+    @if(TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success rounded-3">@TempData["SuccessMessage"]</div>
+    }
+
+    @if(TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger rounded-3">@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="row g-4">
+        <!-- العمود الأيسر: بيانات الشحنة والـ QR والـ ProcessingRecord -->
+        <div class="col-lg-6">
+            <div class="shipment-panel mb-4">
+                <h5 class="fw-bold mb-3">Shipment Overview</h5>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <div class="info-box">
+                            <div class="info-label">Current Status</div>
+                            <div class="info-value">@Model.Status</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="info-box">
+                            <div class="info-label">Created At (UTC)</div>
+                            <div class="info-value">@Model.CreateAt.ToString("yyyy-MM-dd HH:mm")</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="info-box">
+                            <div class="info-label">Facility ID</div>
+                            <div class="info-value">@(Model.FacilityId?.ToString() ?? "-")</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="info-box">
+                            <div class="info-label">Carrier ID</div>
+                            <div class="info-value">@(Model.CarrierId?.ToString() ?? "-")</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="info-box">
+                            <div class="info-label">Station ID</div>
+                            <div class="info-value">@(Model.StationId?.ToString() ?? "-")</div>
+                        </div>
+                    </div>
+                </div>
+
+                @if(!string.IsNullOrWhiteSpace(qrBase64))
+                {
+                    <div class="text-center pt-2 border-top">
+                        <div class="info-label mb-2">Shipment QR Code</div>
+                        <img src="data:image/png;base64,@qrBase64" alt="Shipment QR Code" class="img-thumbnail rounded-3" style="max-width: 170px;" />
+                    </div>
+                }
+            </div>
+
+            @if(Model.ProcessingRecord != null)
+            {
+                <div class="shipment-panel">
+                    <h5 class="fw-bold mb-3">Processing Record</h5>
+                    <div class="info-box mb-2">
+                        <div class="info-label">Treatment Method</div>
+                        <div class="info-value">@Model.ProcessingRecord.TreatmentMethod</div>
+                    </div>
+                    <div class="info-box mb-2">
+                        <div class="info-label">Processed At (UTC)</div>
+                        <div class="info-value">@Model.ProcessingRecord.ProcessedAt.ToString("yyyy-MM-dd HH:mm")</div>
+                    </div>
+                    <div class="info-box">
+                        <div class="info-label">Processing Notes</div>
+                        <div class="info-value">@Model.ProcessingRecord.Notes</div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- العمود الأيمن: تحديث الحالة والإلغاء + سجل التتبع -->
+        <div class="col-lg-6">
+            @if(canUpdateStatus)
+            {
+                <div class="shipment-panel mb-4">
+                    <h5 class="fw-bold mb-2">Update Shipment Status</h5>
+                    <p class="text-muted small mb-3">
+                        @if(isCancelled && !isAdmin)
+                        {
+                            <span>This shipment is cancelled. Non-admin roles cannot change its status again.</span>
+                        }
+                        else
+                        {
+                            <span>Choose the target stage allowed by your role and add optional notes.</span>
+                        }
+                    </p>
+
+                    <form asp-action="UpdateStatus" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+
+                        <div class="mb-3">
+                            <label for="newStatus" class="form-label fw-semibold">Target Status</label>
+                            <select id="newStatus" name="newStatus" class="form-select auth-input" @(isCancelled && !isAdmin ? "disabled" : null)>
+                                @foreach(ShipmentStatus st in Enum.GetValues(typeof(ShipmentStatus)))
+                                {
+                                    <option value="@st" selected="@(st == Model.Status)">@st</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="notes" class="form-label fw-semibold">Notes</label>
+                            <input id="notes" type="text" name="notes" class="form-control auth-input" placeholder="Optional handover or processing notes" @(isCancelled && !isAdmin ? "disabled" : null) />
+                        </div>
+
+                        @if(isAdmin)
+                        {
+                            <div class="form-check mb-3">
+                                <input id="isEmergencyOverride" type="checkbox" name="isEmergencyOverride" value="true" class="form-check-input" />
+                                <label for="isEmergencyOverride" class="form-check-label fw-semibold text-danger">
+                                    Emergency Override (Admin Only)
+                                </label>
+                                <div class="form-text">Allows Admin to force a transition when policy rules would normally block it.</div>
+                            </div>
+                        }
+
+                        <div class="action-hint-box" style="--accent-primary: #4f46e5;">
+                            <button type="submit" class="btn btn-accent w-100 py-2 fw-semibold" @(isCancelled && !isAdmin ? "disabled" : null)>
+                                Confirm &amp; Update Status
+                            </button>
+                            <div class="action-hint-text">
+                                Applies the selected status transition, updates linked entity IDs, and appends a tracking log entry.
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            }
+
+            @if(canCancelShipment)
+            {
+                <div class="shipment-panel mb-4">
+                    <h5 class="fw-bold text-danger mb-2">Cancel Shipment</h5>
+                    <p class="text-muted small mb-3">
+                        Provide a clear cancellation reason. Non-admin roles can only cancel in allowed early stages.
+                    </p>
+
+                    <div class="cancel-panel">
+                        <form asp-action="CancelShipment" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+
+                            <div class="mb-3">
+                                <label for="cancellationReason" class="form-label fw-semibold">Cancellation Reason</label>
+                                <input id="cancellationReason" type="text" name="cancellationReason" class="form-control auth-input" placeholder="Why is this shipment being cancelled?" required />
+                            </div>
+
+                            <div class="action-hint-box" style="--accent-primary: #dc2626;">
+                                <button type="submit" class="btn btn-danger w-100 py-2 fw-semibold">
+                                    Cancel This Shipment
+                                </button>
+                                <div class="action-hint-text">
+                                    Marks the shipment as Cancelled, logs your actor details and reason, and alerts Admin.
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            }
+
+            <div class="shipment-panel">
+                <h5 class="fw-bold mb-3">Tracking History (@(Model.TrackingLogs?.Count ?? 0))</h5>
+
+                @if(Model.TrackingLogs == null || !Model.TrackingLogs.Any())
+                {
+                    <p class="text-muted mb-0">No tracking logs recorded yet.</p>
+                }
+                else
+                {
+                    @foreach(var log in Model.TrackingLogs.OrderByDescending(l => l.ChangedAt))
+                    {
+                        <div class="timeline-item">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
+                                <span class="fw-semibold">@log.Status</span>
+                                <span class="text-muted small">@log.ChangedAt.ToString("yyyy-MM-dd HH:mm") UTC</span>
+                            </div>
+                            <div class="small text-muted mb-1">By: @log.ChangedBy</div>
+                            @if(!string.IsNullOrWhiteSpace(log.Notes))
+                            {
+                                <div class="small">@log.Notes</div>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

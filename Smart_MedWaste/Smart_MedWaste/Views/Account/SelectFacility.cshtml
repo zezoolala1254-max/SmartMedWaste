@@ -1,0 +1,42 @@
+﻿@model Smart_MedWaste.Models.SelectFacilityViewModel
+
+@{
+    ViewData["Title"] = "Select Facility";
+    ViewData["PageTheme"] = "entity-select";
+}
+
+<div class="select-entity-wrapper">
+    <div class="select-entity-card">
+        <span class="select-entity-badge">Link Account to Facility</span>
+        <h2 class="fw-bold mb-1">Select Facility</h2>
+        <p class="text-muted small mb-4">
+            Choose the medical facility you are associated with to automatically link new shipments to your account.
+        </p>
+
+        <form asp-action="SelectFacility" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-4">
+                <label asp-for="SelectedFacilityId" class="form-label fw-semibold">Facility</label>
+                <select asp-for="SelectedFacilityId" asp-items="Model.Facilities" class="form-select entity-select-control">
+                    <option value="">-- Select Facility --</option>
+                </select>
+                <span asp-validation-for="SelectedFacilityId" class="text-danger small"></span>
+            </div>
+
+            <div class="action-hint-box" style="--accent-primary: #0f766e;">
+                <button type="submit" class="btn btn-accent w-100 py-2 fw-semibold">
+                    Save Link and Associate Account with Facility
+                </button>
+                <div class="action-hint-text">
+                    This will link the selected facility to your account so that new shipments you register will be automatically associated with it.
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,84 @@
+﻿@{
+    ViewData["Title"] = "Login";
+    ViewData["PageTheme"] = "auth";
+}
+
+<div class="auth-wrapper">
+    <div class="auth-shell row g-0">
+        <div class="col-lg-5 auth-side-panel">
+            <div>
+                <span class="auth-side-badge">Smart_MedWaste Portal</span>
+                <h3 class="fw-bold mt-3 mb-2">Welcome Back</h3>
+                <p class="text-white-50 mb-0">
+                    Sign in to monitor medical waste shipments, update live statuses, and review complete tracking logs.
+                </p>
+            </div>
+            <div class="mt-4 pt-3 border-top border-white border-opacity-25 small text-white-50">
+                Role-based access for Facility, Carrier, Station, and Admin.
+            </div>
+        </div>
+
+        <div class="col-lg-7 auth-form-panel">
+            <h2 class="fw-bold mb-1">Login</h2>
+            <p class="text-muted small mb-4">Enter your account credentials to continue.</p>
+
+            @if(TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+            }
+
+            <form asp-action="Login" method="post">
+                <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+                <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label for="loginEmail" class="form-label fw-semibold">Email</label>
+                    <input id="loginEmail" type="email" name="email" class="form-control auth-input" placeholder="name@example.com" required />
+                </div>
+
+                <div class="mb-4">
+                    <label for="loginPassword" class="form-label fw-semibold">Password</label>
+                    <div class="input-group">
+                        <input id="loginPassword" type="password" name="password" class="form-control auth-input" placeholder="Enter your password" required />
+                        <button type="button" class="btn btn-eye-slate px-3" onclick="togglePasswordVisibility('loginPassword', this)" aria-label="Toggle password visibility">
+                            Show
+                        </button>
+                    </div>
+                </div>
+
+                <div class="interactive-btn-box mb-3" style="--btn-ring-color: #0d9488;">
+                    <button type="submit" class="btn btn-login-teal w-100 py-2 fw-semibold">
+                        Sign In to Workspace
+                    </button>
+                    <div class="interactive-hint">
+                        Authenticates your account and redirects you to your active role dashboard.
+                    </div>
+                </div>
+            </form>
+
+            <div class="interactive-btn-box mt-3" style="--btn-ring-color: #059669;">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <span class="small text-muted">New to Smart_MedWaste?</span>
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-sm btn-register-emerald px-3 fw-semibold">
+                        Create New Account
+                    </a>
+                </div>
+                <div class="interactive-hint">
+                    Opens the registration page where you can select your role (Facility, Carrier, or Station) and submit your request.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function togglePasswordVisibility(inputId, btnElement) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            const isHidden = input.type === "password";
+            input.type = isHidden ? "text" : "password";
+            btnElement.textContent = isHidden ? "Hide" : "Show";
+        }
+    </script>
+}

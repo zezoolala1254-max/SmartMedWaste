@@ -1,0 +1,102 @@
+﻿@model Smart_MedWaste.Models.Shipment
+
+@{
+    ViewData["Title"] = "Create Shipment";
+    ViewData["PageTheme"] = "create";
+    var shipmentProperties = typeof(Smart_MedWaste.Models.Shipment)
+        .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
+        .Where(p => p.CanWrite &&
+                    !string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(p.Name, "Status", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(p.Name, "CreateAt", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(p.Name, "FacilityId", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(p.Name, "CarrierId", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(p.Name, "StationId", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(p.Name, "Facility", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(p.Name, "Carrier", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(p.Name, "Station", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(p.Name, "ProcessingRecord", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(p.Name, "TrackingLogs", StringComparison.OrdinalIgnoreCase))
+        .ToList();
+}
+
+<div class="container py-3">
+    <div class="page-hero mb-4">
+        <h2 class="fw-bold mb-1">Register New Medical Shipment</h2>
+        <p class="text-muted mb-0">
+            Enter shipment details below. Status starts as <strong>Registered</strong> and links to your facility automatically.
+        </p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="shipment-panel">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    @foreach(var prop in shipmentProperties)
+                    {
+                        var propType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+                        var isNumeric = propType == typeof(int) || propType == typeof(long) ||
+                                        propType == typeof(decimal) || propType == typeof(double) ||
+                                        propType == typeof(float);
+                        var isBool = propType == typeof(bool);
+                        var isDate = propType == typeof(DateTime) || propType == typeof(DateOnly);
+
+                        <div class="mb-3">
+                            @if(isBool)
+                            {
+                                <div class="form-check">
+                                    <input type="checkbox" name="@prop.Name" value="true" class="form-check-input" id="field_@prop.Name" />
+                                    <label class="form-check-label fw-semibold" for="field_@prop.Name">@prop.Name</label>
+                                </div>
+                            }
+                            else
+                            {
+                                <label class="form-label fw-semibold" for="field_@prop.Name">@prop.Name</label>
+                                @if(isNumeric)
+                                {
+                                    <input type="number" step="any" name="@prop.Name" id="field_@prop.Name" class="form-control auth-input" />
+                                }
+                                else if(isDate)
+                                {
+                                    <input type="date" name="@prop.Name" id="field_@prop.Name" class="form-control auth-input" />
+                                }
+                                else
+                                {
+                                    <input type="text" name="@prop.Name" id="field_@prop.Name" class="form-control auth-input" />
+                                }
+                                <span asp-validation-for="@prop.Name" class="text-danger small"></span>
+                            }
+                        </div>
+                    }
+
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4">
+                        <div class="action-hint-box flex-grow-1" style="--accent-primary: #059669;">
+                            <button type="submit" class="btn btn-accent w-100 py-2 fw-semibold">
+                                Save &amp; Register Shipment
+                            </button>
+                            <div class="action-hint-text">
+                                Saves the shipment, writes the initial tracking log, and returns to the shipments list.
+                            </div>
+                        </div>
+
+                        <div class="action-hint-box" style="--accent-primary: #64748b;">
+                            <a asp-action="Index" class="btn btn-outline-secondary py-2 px-4">
+                                Cancel &amp; Back
+                            </a>
+                            <div class="action-hint-text">
+                                Discards unsaved input and returns to the shipments list.
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

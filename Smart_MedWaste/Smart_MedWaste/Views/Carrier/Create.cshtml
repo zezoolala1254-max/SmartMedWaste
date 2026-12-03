@@ -1,0 +1,69 @@
+﻿@model Smart_MedWaste.Models.Carrier
+
+@{
+    ViewData["Title"] = "Add Carrier";
+    ViewData["PageTheme"] = "carriers";
+}
+
+<div class="container py-3">
+    <div class="page-hero mb-4">
+        <span class="select-entity-badge">Fleet &amp; Logistics</span>
+        <h1 class="fw-bold mb-1">Add Carrier</h1>
+        <p class="text-muted mb-0">Register a new transport carrier with its vehicle plate and operating address.</p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="shipment-panel">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label fw-semibold"></label>
+                        <input asp-for="Name" class="form-control auth-input" placeholder="e.g. Nile Med Transport" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="LicensePlate" class="form-label fw-semibold"></label>
+                        <input asp-for="LicensePlate" class="form-control auth-input" placeholder="e.g. ABC-1234" />
+                        <span asp-validation-for="LicensePlate" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Address" class="form-label fw-semibold"></label>
+                        <input asp-for="Address" class="form-control auth-input" placeholder="Enter carrier address or dispatch hub" />
+                        <span asp-validation-for="Address" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                        <div class="action-hint-box flex-grow-1" style="--accent-primary: #0369a1;">
+                            <button type="submit" class="btn btn-accent w-100 py-2 fw-semibold">
+                                Save &amp; Register Carrier
+                            </button>
+                            <div class="action-hint-text">
+                                Saves the new carrier and returns to the carriers list.
+                            </div>
+                        </div>
+
+                        <div class="action-hint-box" style="--accent-primary: #64748b;">
+                            <a asp-action="Index" class="btn btn-outline-secondary py-2 px-4">
+                                Back to List
+                            </a>
+                            <div class="action-hint-text">
+                                Cancels creation and goes back to carriers.
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

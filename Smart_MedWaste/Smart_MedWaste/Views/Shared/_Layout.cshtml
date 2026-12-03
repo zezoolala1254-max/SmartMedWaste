@@ -1,0 +1,107 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Smart_MedWaste</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Smart_MedWaste.styles.css" asp-append-version="true" />
+</head>
+<body data-page-theme="@(ViewData["PageTheme"] ?? "home")">
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light app-navbar mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand brand-pill" asp-area="" asp-controller="Home" asp-action="Index" title="Smart_MedWaste Home">
+                    <span class="brand-dot"></span>
+                    <span>Smart_MedWaste</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1 align-items-sm-center gap-1">
+                        <li class="nav-item nav-item-hinted">
+                            <a class="nav-link nav-chip" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <span class="nav-hint-bubble">Main dashboard &amp; quick actions</span>
+                        </li>
+
+                        <li class="nav-item nav-item-hinted">
+                            <a class="nav-link nav-chip" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                            <span class="nav-hint-bubble">Data &amp; system privacy policy</span>
+                        </li>
+
+                        @if(User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item nav-item-hinted">
+                                <a class="nav-link nav-chip fw-semibold" asp-area="" asp-controller="Shipment" asp-action="Index">Shipments</a>
+                                <span class="nav-hint-bubble">Browse &amp; track all shipments</span>
+                            </li>
+
+                            @if(User.IsInRole("Facility") || User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item nav-item-hinted">
+                                    <a class="nav-link nav-chip nav-chip-accent" asp-area="" asp-controller="Shipment" asp-action="Create">+ New Shipment</a>
+                                    <span class="nav-hint-bubble">Register a new waste shipment</span>
+                                </li>
+                            }
+
+                            @if(User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item nav-item-hinted">
+                                    <a class="nav-link nav-chip" asp-area="" asp-controller="Admin" asp-action="PendingUsers">Pending Users</a>
+                                    <span class="nav-hint-bubble">Review &amp; approve user accounts</span>
+                                </li>
+                            }
+                        }
+                    </ul>
+
+                    <ul class="navbar-nav ms-auto align-items-sm-center gap-2">
+                        @if(User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <span class="nav-link text-muted small">@User.Identity.Name</span>
+                            </li>
+                            <li class="nav-item nav-item-hinted">
+                                <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Logout</button>
+                                </form>
+                                <span class="nav-hint-bubble">Sign out of your current account</span>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item nav-item-hinted">
+                                <a class="btn btn-sm btn-outline-secondary" asp-controller="Account" asp-action="Login">Login</a>
+                                <span class="nav-hint-bubble">Sign in to your account</span>
+                            </li>
+                            <li class="nav-item nav-item-hinted">
+                                <a class="btn btn-sm btn-accent" asp-controller="Account" asp-action="Register">Register</a>
+                                <span class="nav-hint-bubble">Create a new role account</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted">
+        <div class="container">
+            &copy; 2026 - Smart_MedWaste - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

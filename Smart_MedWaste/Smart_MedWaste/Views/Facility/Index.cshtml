@@ -1,0 +1,82 @@
+﻿@model IEnumerable<Smart_MedWaste.Models.Facility>
+
+@{
+    ViewData["Title"] = "Facilities";
+    ViewData["PageTheme"] = "facilities";
+}
+
+<div class="container py-3">
+    <div class="page-hero d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <span class="select-entity-badge">Medical Facilities</span>
+            <h2 class="fw-bold mb-1">Facilities</h2>
+            <p class="text-muted mb-0">Manage healthcare facilities, addresses, and license numbers.</p>
+        </div>
+
+        <div class="action-hint-box" style="--accent-primary: #0d9488;">
+            <a asp-action="Create" class="btn btn-accent px-3 fw-semibold">
+                + Add Facility
+            </a>
+            <div class="action-hint-text">
+                Opens the form to add a new medical facility to the system.
+            </div>
+        </div>
+    </div>
+
+    <div class="shipment-panel">
+        @if(Model == null || !Model.Any())
+        {
+            <div class="text-center py-5">
+                <h5 class="fw-semibold mb-2">No facilities registered yet</h5>
+                <p class="text-muted mb-3">Create a facility record to link facility accounts and register shipments.</p>
+                <a asp-action="Create" class="btn btn-accent px-4">+ Add First Facility</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table shipment-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Address</th>
+                            <th>License Number</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach(var item in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@item.Name</td>
+                                <td>@item.Address</td>
+                                <td><span class="status-pill status-registered">@item.LicenseNumber</span></td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex flex-wrap justify-content-end gap-2 text-start">
+                                        <div class="action-hint-box py-1 px-2" style="--accent-primary: #d97706;">
+                                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning fw-semibold px-3">
+                                                Edit
+                                            </a>
+                                            <div class="action-hint-text">
+                                                Updates facility name, address, or license number.
+                                            </div>
+                                        </div>
+
+                                        <div class="action-hint-box py-1 px-2" style="--accent-primary: #dc2626;">
+                                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger fw-semibold px-3">
+                                                Delete
+                                            </a>
+                                            <div class="action-hint-text">
+                                                Reviews facility details before removing this record.
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

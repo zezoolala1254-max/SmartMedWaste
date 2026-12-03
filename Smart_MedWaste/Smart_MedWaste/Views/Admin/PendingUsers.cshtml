@@ -1,0 +1,105 @@
+﻿@model IEnumerable<Smart_MedWaste.Models.ApplicationUser>
+
+@{
+    ViewData["Title"] = "Pending Users";
+    ViewData["PageTheme"] = "admin";
+    var userRoles = ViewBag.UserRoles as IDictionary<string, string> ?? new Dictionary<string, string>();
+}
+
+<div class="container py-3">
+    <div class="page-hero d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <span class="select-entity-badge">Admin Access Control</span>
+            <h2 class="fw-bold mb-1">Pending Users</h2>
+            <p class="text-muted mb-0">Review newly registered accounts and approve or reject their system access.</p>
+        </div>
+
+        <div class="action-hint-box" style="--accent-primary: #334155;">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary px-3">
+                &larr; Back to Home
+            </a>
+            <div class="action-hint-text">
+                Returns to the main dashboard overview.
+            </div>
+        </div>
+    </div>
+
+    @if(TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success rounded-3">@TempData["SuccessMessage"]</div>
+    }
+
+    <div class="shipment-panel">
+        @if(!Model.Any())
+        {
+            <div class="text-center py-5">
+                <h5 class="fw-semibold mb-2">All Caught Up</h5>
+                <p class="text-muted mb-0">There are no pending users waiting for approval right now.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table shipment-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Email</th>
+                            <th>Requested Role</th>
+                            <th class="text-end">Approval Decision</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach(var user in Model)
+                        {
+                            var roleName = userRoles.TryGetValue(user.Id, out var r) ? r : "No Role";
+                            var roleBadgeClass = roleName switch
+                            {
+                                "Admin" => "status-cancelled",
+                                "Facility" => "status-arrived",
+                                "Carrier" => "status-intransit",
+                                "Station" => "status-processed",
+                                _ => "status-registered"
+                            };
+
+                            <tr>
+                                <td class="fw-semibold">@user.Email</td>
+                                <td>
+                                    <span class="status-pill @roleBadgeClass">@roleName</span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex flex-wrap justify-content-end gap-2 text-start">
+                                        <div class="action-hint-box py-1 px-2" style="--accent-primary: #059669;">
+                                            <form asp-controller="Admin" asp-action="ApproveUser" method="post" class="m-0">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@user.Id" />
+                                                <button type="submit" class="btn btn-success btn-sm px-3 fw-semibold">
+                                                    Approve Account
+                                                </button>
+                                            </form>
+                                            <div class="action-hint-text">
+                                                Activates this user account so they can sign in and use their assigned role.
+                                            </div>
+                                        </div>
+
+                                        <div class="action-hint-box py-1 px-2" style="--accent-primary: #dc2626;">
+                                            <form asp-controller="Admin" asp-action="RejectUser" method="post" class="m-0">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@user.Id" />
+                                                <button type="submit" class="btn btn-danger btn-sm px-3 fw-semibold">
+                                                    Reject Request
+                                                </button>
+                                            </form>
+                                            <div class="action-hint-text">
+                                                Denies access for this pending registration request.
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

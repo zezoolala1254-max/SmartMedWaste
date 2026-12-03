@@ -1,0 +1,41 @@
+﻿@model Smart_MedWaste.Models.SelectCarrierViewModel
+@{
+    ViewData["Title"] = "Select Carrier";
+    ViewData["PageTheme"] = "entity-select";
+}
+
+<div class="select-entity-wrapper">
+    <div class="select-entity-card">
+        <span class="select-entity-badge">Link Account to Carrier</span>
+        <h2 class="fw-bold mb-1">Select Carrier</h2>
+        <p class="text-muted small mb-4">
+            Choose the carrier account you are associated with so that incoming shipments and processing records link automatically.
+        </p>
+
+        <form asp-action="SelectCarrier" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-4">
+                <label asp-for="SelectedCarrierId" class="form-label fw-semibold">Carrier</label>
+                <select asp-for="SelectedCarrierId" asp-items="Model.Carriers" class="form-select entity-select-control">
+                    <option value="">-- Select Carrier --</option>
+                </select>
+                <span asp-validation-for="SelectedCarrierId" class="text-danger small"></span>
+            </div>
+
+            <div class="action-hint-box" style="--accent-primary: #0f766e;">
+                <button type="submit" class="btn btn-accent w-100 py-2 fw-semibold">
+                    Save Link and Associate Account with Carrier
+                </button>
+                <div class="action-hint-text">
+                    Saves your selected carrier and binds incoming shipment processing to your carrier ID.
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

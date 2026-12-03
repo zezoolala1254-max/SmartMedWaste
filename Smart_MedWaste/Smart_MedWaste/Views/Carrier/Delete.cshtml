@@ -1,0 +1,60 @@
+﻿@model Smart_MedWaste.Models.Carrier
+
+@{
+    ViewData["Title"] = "Delete Carrier";
+    ViewData["PageTheme"] = "carriers";
+    bool cannotDelete = ViewBag.CannotDelete == true;
+    string blockMessage = ViewBag.DeleteBlockMessage as string ?? "Cannot delete this carrier because it is linked to other records.";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="shipment-panel text-center p-4">
+                @if(cannotDelete)
+                {
+                    <div class="alert alert-danger rounded-3 mb-3" role="alert">
+                        <strong>Cannot Delete:</strong> @blockMessage
+                    </div>
+                    <p class="fw-semibold mb-4">@Model.Name (@Model.LicensePlate)</p>
+
+                    <div class="d-flex justify-content-center">
+                        <div class="action-hint-box" style="--accent-primary: #64748b;">
+                            <a asp-action="Index" class="btn btn-secondary px-4 fw-semibold">No, Back</a>
+                            <div class="action-hint-text">
+                                Returns to the carriers list without deleting.
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <h4 class="fw-bold mb-2">Are you sure you want to delete this carrier?</h4>
+                    <p class="text-muted mb-4">
+                        <strong>@Model.Name</strong> (@Model.LicensePlate) — @Model.Address
+                    </p>
+
+                    <div class="d-flex justify-content-center gap-3 text-start">
+                        <form asp-action="Delete" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" asp-for="Id" />
+                            <div class="action-hint-box" style="--accent-primary: #dc2626;">
+                                <button type="submit" class="btn btn-danger px-4 fw-semibold">Yes</button>
+                                <div class="action-hint-text">
+                                    Permanently deletes this carrier.
+                                </div>
+                            </div>
+                        </form>
+
+                        <div class="action-hint-box" style="--accent-primary: #64748b;">
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4 fw-semibold">No</a>
+                            <div class="action-hint-text">
+                                Cancels and returns to list.
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

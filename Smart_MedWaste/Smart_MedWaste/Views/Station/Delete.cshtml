@@ -1,0 +1,42 @@
+﻿@model Smart_MedWaste.Models.Station
+
+@{
+    ViewData["Title"] = "Delete Station";
+    ViewData["PageTheme"] = "stations";
+    bool cannotDelete = ViewBag.CannotDelete == true;
+    string blockMessage = ViewBag.DeleteBlockMessage as string ?? "Cannot delete this station because it is linked to other records.";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="shipment-panel text-center p-4">
+                @if(cannotDelete)
+                {
+                    <div class="alert alert-danger mb-3" role="alert">
+                        <strong>Cannot Delete:</strong> @blockMessage
+                    </div>
+                    <p class="fw-semibold mb-4">@Model.Name (@Model.Address)</p>
+                    <a asp-action="Index" class="btn btn-secondary px-4 fw-semibold">No, Back</a>
+                }
+                else
+                {
+                    <h4 class="fw-bold mb-2">Are you sure you want to delete this station?</h4>
+                    <p class="text-muted mb-4">
+                        <strong>@Model.Name</strong> — @Model.Address (Capacity: @Model.Capacity)
+                    </p>
+
+                    <div class="d-flex justify-content-center gap-3">
+                        <form asp-action="Delete" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" asp-for="Id" />
+                            <button type="submit" class="btn btn-danger px-4 fw-semibold">Yes</button>
+                        </form>
+
+                        <a asp-action="Index" class="btn btn-outline-secondary px-4 fw-semibold">No</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

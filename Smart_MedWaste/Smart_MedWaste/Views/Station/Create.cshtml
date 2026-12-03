@@ -1,0 +1,56 @@
+﻿@model Smart_MedWaste.Models.Station
+
+@{
+    ViewData["Title"] = "Create Station";
+    ViewData["PageTheme"] = "stations";
+}
+
+<div class="container py-3">
+    <div class="page-hero mb-4">
+        <span class="select-entity-badge">Treatment Stations</span>
+        <h2 class="fw-bold mb-1">Create Station</h2>
+        <p class="text-muted mb-0">Add a treatment station with its address and capacity.</p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="shipment-panel">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label fw-semibold"></label>
+                        <input asp-for="Name" class="form-control auth-input" placeholder="Enter station name" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Address" class="form-label fw-semibold"></label>
+                        <input asp-for="Address" class="form-control auth-input" placeholder="Enter station address" />
+                        <span asp-validation-for="Address" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Capacity" class="form-label fw-semibold"></label>
+                        <input asp-for="Capacity" class="form-control auth-input" placeholder="Enter capacity" />
+                        <span asp-validation-for="Capacity" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                        <button type="submit" class="btn btn-success flex-grow-1 py-2 fw-semibold">
+                            Save
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary py-2 px-4">
+                            Back to List
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

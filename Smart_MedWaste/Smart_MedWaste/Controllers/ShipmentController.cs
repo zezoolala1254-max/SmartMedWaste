@@ -1,0 +1,284 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Smart_MedWaste.Data;
+using Smart_MedWaste.Models;
+
+namespace Smart_MedWaste.Controllers
+{
+    [Authorize]
+    public class ShipmentController(ApplicationDbContext context,
+        UserManager<ApplicationUser> userManager) : Controller
+    {
+        private readonly ApplicationDbContext _context = context;
+        private readonly UserManager<ApplicationUser> _userManager = userManager;
+
+        #region Queries & Views
+
+        [Authorize(Roles = "Admin,Facility,Station,Carrier")]
+        public async Task<IActionResult> Index()
+        {
+            var shipments = await _context.Shipments.OrderByDescending(c => c.Id).ToListAsync();
+            return View(shipments);
+        }
+
+        [Authorize(Roles = "Admin,Facility,Station,Carrier")]
+        public async Task<IActionResult> Details(int id)
+        {
+            var shipment = await _context.Shipments
+                .Include(s => s.Facility)
+                .Include(s => s.Carrier)
+                .Include(s => s.Station)
+                .Include(s => s.ProcessingRecord)
+                .Include(s => s.TrackingLogs)
+                .FirstOrDefaultAsync(s => s.Id == id);
+            if (shipment == null)
+                return NotFound();
+
+            ViewBag.QrCodeBase64 = GenerateShipmentQrBase64(shipment);
+            return View(shipment);
+        }
+
+        #endregion
+
+        #region Create Shipment
+
+        [HttpGet]
+        [Authorize(Roles = "Facility,Admin")]
+        public IActionResult Create()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "Facility,Admin")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(Shipment shipment)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+                return Challenge();
+
+            string role = GetPrimaryRole();
+            if (user.FacilityId.HasValue)
+            {
+                shipment.FacilityId = user.FacilityId.Value;
+            }
+            else if (role == "Facility")
+            {
+                ModelState.AddModelError(string.Empty, "Your account is not linked to a Facility.");
+            }
+
+            shipment.Status = ShipmentStatus.Registered;
+            shipment.CreateAt = DateTime.UtcNow;
+
+            if (!ModelState.IsValid)
+                return View(shipment);
+
+            _context.Shipments.Add(shipment);
+            await _context.SaveChangesAsync();
+
+            var initialLog = new TrackingLog
+            {
+                ShipmentId = shipment.Id,
+                Status = shipment.Status,
+                ChangedAt = DateTime.UtcNow,
+                ChangedBy = user.UserName ?? user.Email ?? user.Id,
+                Notes = "Shipment created successfully!"
+            };
+            _context.TrackingLogs.Add(initialLog);
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        #endregion
+
+        #region Status Transitions
+
+        [HttpPost]
+        [Authorize(Roles = "Admin,Carrier,Station")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateStatus(
+            int id,
+            ShipmentStatus newStatus,
+            string? notes,
+            bool isEmergencyOverride = false)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+            {
+                return Challenge();
+            }
+
+            var shipment = await _context.Shipments
+                .Include(s => s.ProcessingRecord)
+                .FirstOrDefaultAsync(s => s.Id == id);
+            if (shipment == null)
+            {
+                return NotFound();
+            }
+
+            string role = GetPrimaryRole();
+            bool effectiveOverride = role == "Admin" && isEmergencyOverride;
+
+            if (!ShipmentStatusPolicy.CanTransition(shipment.Status, newStatus, role, effectiveOverride))
+            {
+                TempData["ErrorMessage"] = $"Cannot transition shipment from {shipment.Status} to {newStatus} with role {role}.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            shipment.Status = newStatus;
+
+            if (user.CarrierId.HasValue && (!shipment.CarrierId.HasValue || role == "Carrier"))
+            {
+                shipment.CarrierId = user.CarrierId.Value;
+            }
+
+            string logNotes = string.IsNullOrWhiteSpace(notes)
+                ? $"Status updated to {newStatus}."
+                : notes.Trim();
+
+            if (effectiveOverride)
+            {
+                logNotes = $"[EMERGENCY OVERRIDE] {logNotes}";
+            }
+
+            if (newStatus == ShipmentStatus.Processed)
+            {
+                if (user.StationId.HasValue)
+                {
+                    shipment.StationId = user.StationId.Value;
+                }
+
+                if (shipment.ProcessingRecord == null)
+                {
+                    var processingRecord = new ProcessingRecord
+                    {
+                        ShipmentId = shipment.Id,
+                        TreatmentMethod = "Standard Treatment",
+                        Temperature = 0m,
+                        Notes = logNotes,
+                        ProcessedAt = DateTime.UtcNow
+                    };
+                    _context.ProcessingRecords.Add(processingRecord);
+                }
+                else
+                {
+                    shipment.ProcessingRecord.Notes = logNotes;
+                    shipment.ProcessingRecord.ProcessedAt = DateTime.UtcNow;
+                }
+            }
+
+            var trackingLog = new TrackingLog
+            {
+                ShipmentId = shipment.Id,
+                Status = newStatus,
+                ChangedBy = user.UserName ?? user.Email ?? user.Id,
+                Notes = logNotes,
+                ChangedAt = DateTime.UtcNow
+            };
+
+            _context.TrackingLogs.Add(trackingLog);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"Shipment status updated to {newStatus}.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        private string GetPrimaryRole()
+        {
+            if (User.IsInRole("Admin"))
+                return "Admin";
+            if (User.IsInRole("Station"))
+                return "Station";
+            if (User.IsInRole("Carrier"))
+                return "Carrier";
+            if (User.IsInRole("Facility"))
+                return "Facility";
+            return string.Empty;
+        }
+
+        #endregion
+
+        #region Helpers
+
+        private string GenerateShipmentQrBase64(Shipment shipment)
+        {
+            var detailsUrl = Url.Action(
+                nameof(Details),
+                "Shipment",
+                new { id = shipment.Id },
+                Request.Scheme) ?? $"ShipmentId:{shipment.Id}";
+
+            using var qrGenerator = new QRCoder.QRCodeGenerator();
+            using var qrCodeData = qrGenerator.CreateQrCode(detailsUrl, QRCoder.QRCodeGenerator.ECCLevel.Q);
+            using var qrCode = new QRCoder.PngByteQRCode(qrCodeData);
+
+            byte[] qrCodeBytes = qrCode.GetGraphic(pixelsPerModule: 8);
+            return Convert.ToBase64String(qrCodeBytes);
+        }
+
+        #endregion
+
+        #region Cancel Shipment
+
+        [HttpPost]
+        [Authorize(Roles = "Admin,Facility,Carrier")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelShipment(int id, string? cancellationReason)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if(user == null)
+                return Challenge();
+
+            var shipment = await _context.Shipments
+                .FirstOrDefaultAsync(s => s.Id == id);
+            if(shipment == null)
+                return NotFound();
+
+            string role = GetPrimaryRole();
+            if(!ShipmentStatusPolicy.CanCancel(shipment.Status, role))
+            {
+                TempData["ErrorMessage"] = $"Cannot cancel shipment when status is {shipment.Status} for role {role}.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            if(string.IsNullOrWhiteSpace(cancellationReason))
+            {
+                TempData["ErrorMessage"] = "Please provide a cancellation reason.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            var previousStatus = shipment.Status;
+            var cancelledAt = DateTime.UtcNow;
+            string actorInfo = $"{user.Email ?? user.UserName ?? "Unknown"} (ID: {user.Id}, Role: {role})";
+            string cleanReason = cancellationReason.Trim();
+
+            shipment.Status = ShipmentStatus.Cancelled;
+
+            string logNotes = $"Cancelled from {previousStatus} by {actorInfo} at {cancelledAt:yyyy-MM-dd HH:mm} UTC. Reason/Notes: {cleanReason}";
+
+            var trackingLog = new TrackingLog
+            {
+                ShipmentId = shipment.Id,
+                Status = ShipmentStatus.Cancelled,
+                ChangedBy = actorInfo,
+                Notes = logNotes,
+                ChangedAt = cancelledAt
+            };
+
+            _context.TrackingLogs.Add(trackingLog);
+            await _context.SaveChangesAsync();
+
+            TempData["AdminCancellationAlert"] =
+                $"Shipment #{shipment.Id} status changed to Cancelled | Changed By: {actorInfo} | At: {cancelledAt:yyyy-MM-dd HH:mm} UTC | Reason/Notes: {cleanReason}";
+
+            TempData["SuccessMessage"] = $"Shipment #{shipment.Id} has been cancelled.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        #endregion
+    }
+}

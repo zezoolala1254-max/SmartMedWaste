@@ -1,0 +1,78 @@
+﻿@{
+    ViewData["Title"] = "Home - Smart MedWaste";
+    ViewData["PageTheme"] = "home";
+}
+
+<div class="container py-4">
+    <div class="page-hero text-center mb-5">
+        <h1 class="display-5 fw-bold mb-2">Smart MedWaste</h1>
+        <p class="lead text-muted mb-0">Medical Waste Tracking &amp; Management System</p>
+    </div>
+
+    @if(User.Identity == null || !User.Identity.IsAuthenticated)
+    {
+        <div class="text-center">
+            <p class="mb-3 text-muted">Please log in to access your dashboard and manage shipments.</p>
+            <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-accent btn-lg px-4">
+                Sign In to Workspace
+            </a>
+            <span class="btn-hint">Access shipments, tracking logs, and role-based actions</span>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4 justify-content-center">
+            <div class="col-md-4">
+                <div class="card h-100 text-center p-3">
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <div>
+                            <h5 class="card-title fw-bold">Shipments</h5>
+                            <p class="card-text text-muted">View, track, and update medical waste shipments.</p>
+                        </div>
+                        <div class="mt-3">
+                            <a asp-controller="Shipment" asp-action="Index" class="btn btn-accent w-100">Open Shipments List</a>
+                            <span class="btn-hint">Browse active, processed, and cancelled shipments</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if(User.IsInRole("Facility") || User.IsInRole("Admin"))
+            {
+                <div class="col-md-4">
+                    <div class="card h-100 text-center p-3">
+                        <div class="card-body d-flex flex-column justify-content-between">
+                            <div>
+                                <h5 class="card-title fw-bold">Create Shipment</h5>
+                                <p class="card-text text-muted">Register a new medical waste shipment and generate QR.</p>
+                            </div>
+                            <div class="mt-3">
+                                <a asp-controller="Shipment" asp-action="Create" class="btn btn-success w-100">+ Register New Shipment</a>
+                                <span class="btn-hint">Creates a registered shipment and links your facility</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if(User.IsInRole("Admin"))
+            {
+                <div class="col-md-4">
+                    <div class="card h-100 text-center p-3">
+                        <div class="card-body d-flex flex-column justify-content-between">
+                            <div>
+                                <h5 class="card-title fw-bold">System Entities</h5>
+                                <p class="card-text text-muted">Manage facilities, carriers, stations, and user approvals.</p>
+                            </div>
+                            <div class="d-grid gap-2 mt-3">
+                                <a asp-controller="Facility" asp-action="Index" class="btn btn-outline-dark btn-sm">Manage Facilities</a>
+                                <a asp-controller="Carrier" asp-action="Index" class="btn btn-outline-dark btn-sm">Manage Carriers</a>
+                                <a asp-controller="Station" asp-action="Index" class="btn btn-outline-dark btn-sm">Manage Stations</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

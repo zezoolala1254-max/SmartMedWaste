@@ -1,0 +1,76 @@
+# Smart Med-Waste
+
+A web application for tracking medical waste shipments from the healthcare facility that produces them, through a transport carrier, to the treatment station that processes them. Every status change is recorded in a tracking log, so each shipment has a full history.
+
+It started as a university research project (analysis and design). This repository is my own implementation of it.
+
+## Features
+
+- **Role-based accounts:** Admin, Facility, Carrier and Station, built on ASP.NET Core Identity with cookie authentication.
+- **Registration with admin approval:** new users pick a role and cannot sign in until an Admin approves them.
+- **Management pages** for Facilities, Carriers and Stations (create, edit, delete, list), restricted by role.
+- **Shipment workflow:**
+  - A Facility registers a shipment (waste type, weight, notes).
+  - A Carrier moves it `Registered -> PickedUp -> InTransit -> Arrived`.
+  - A Station marks it `Processed`, which creates a processing record.
+  - A shipment can be cancelled (with a required reason) by the roles allowed to do so, until it is processed.
+  - An Admin can override transitions in an emergency. Overrides are marked in the log.
+- **Tracking timeline:** every status change is saved as a `TrackingLog` entry (status, who changed it, notes, time).
+- **QR code** on each shipment's details page that links to that shipment (generated with QRCoder).
+
+Transition rules live in `ShipmentStatusPolicy`.
+
+## Tech stack
+
+- C# / .NET 10
+- ASP.NET Core MVC (Razor views)
+- Entity Framework Core 10 with SQL Server (LocalDB for development), code-first migrations
+- ASP.NET Core Identity with roles
+- QRCoder
+
+## Project structure
+
+```
+Smart_MedWaste/
+  Smart_MedWaste.slnx
+  Smart_MedWaste/
+    Controllers/   Account, Admin, Facility, Carrier, Station, Shipment, Home
+    Models/        Shipment, TrackingLog, ProcessingRecord, ShipmentStatus, ShipmentStatusPolicy, ...
+    Data/          ApplicationDbContext, DbInitializer (seeds roles and the admin user)
+    Migrations/    EF Core migrations
+    Views/         Razor views
+```
+
+## Getting started
+
+Requirements: .NET 10 SDK and SQL Server LocalDB (included with Visual Studio).
+
+1. Clone the repository and open `Smart_MedWaste/Smart_MedWaste.slnx` in Visual Studio, or use the CLI.
+2. Check the connection string in `Smart_MedWaste/Smart_MedWaste/appsettings.json`. It points to a LocalDB instance named `ProjectModels`. Change it if your instance has another name.
+3. Set the admin password with user secrets (it is not stored in the repository). From `Smart_MedWaste/Smart_MedWaste`:
+
+   ```
+   dotnet user-secrets set "AdminSettings:Password" "<choose a password>"
+   ```
+
+4. Create the database and run the app:
+
+   ```
+   dotnet ef database update
+   dotnet run
+   ```
+
+On startup the app creates the four roles and an admin account (`admin@smartmedwaste.local`) using the password from your secrets. Sign in as the admin to approve new users.
+
+## Status and limitations
+
+This is a learning project and not production-ready.
+
+- No automated tests yet.
+- No driver mobile app or GPS tracking. The QR code only links to the shipment page.
+- The processing record created at `Processed` uses default values for treatment method and temperature.
+- No reports or dashboard yet.
+
+## Author
+
+Ziad Salah. [GitHub](https://github.com/zezoolala1254-max)

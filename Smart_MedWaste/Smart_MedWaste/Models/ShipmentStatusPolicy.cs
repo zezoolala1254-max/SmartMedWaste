@@ -37,7 +37,8 @@
             return (currentStatus, role) switch
             {
                 (ShipmentStatus.Registered, "Facility") => true,
-                (ShipmentStatus.Registered, "Carrier") => true,
+                (ShipmentStatus.PickedUp, "Facility") => true,
+                (ShipmentStatus.InTransit, "Facility") => true,
                 (ShipmentStatus.PickedUp, "Carrier") => true,
                 (ShipmentStatus.InTransit, "Carrier") => true,
                 (_, "Admin") => true,

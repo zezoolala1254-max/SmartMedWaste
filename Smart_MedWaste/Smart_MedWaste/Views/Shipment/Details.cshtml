@@ -8,9 +8,7 @@
     var isCancelled = Model.Status == ShipmentStatus.Cancelled;
     var isAdmin = User.IsInRole("Admin");
     var canUpdateStatus = User.IsInRole("Admin") || User.IsInRole("Carrier") || User.IsInRole("Station");
-    var canCancelShipment = (User.IsInRole("Admin") || User.IsInRole("Facility") || User.IsInRole("Carrier")) &&
-                            (!isCancelled || isAdmin) &&
-                            Model.Status != ShipmentStatus.Processed;
+    var canCancelShipment = ViewBag.CanCancel is true;
 
     var statusClass = Model.Status switch
     {
@@ -203,7 +201,7 @@
 
                             <div class="mb-3">
                                 <label for="cancellationReason" class="form-label fw-semibold">Cancellation Reason</label>
-                                <input id="cancellationReason" type="text" name="cancellationReason" class="form-control auth-input" placeholder="Why is this shipment being cancelled?" required />
+                                <input id="cancellationReason" type="text" name="cancellationReason" class="form-control auth-input" placeholder="Why is this shipment being cancelled?" maxlength="500" required />
                             </div>
 
                             <div class="action-hint-box" style="--accent-primary: #dc2626;">
@@ -211,7 +209,7 @@
                                     Cancel This Shipment
                                 </button>
                                 <div class="action-hint-text">
-                                    Marks the shipment as Cancelled, logs your actor details and reason, and alerts Admin.
+                                    Marks the shipment as Cancelled and logs your details, the time and your reason in the tracking history.
                                 </div>
                             </div>
                         </form>

@@ -24,6 +24,7 @@ namespace Smart_MedWaste.Controllers
                 return Challenge();
 
             var shipments = await ScopeShipments(_context.Shipments, user, GetPrimaryRole())
+                .Include(s => s.TrackingLogs)
                 .OrderByDescending(c => c.Id)
                 .ToListAsync();
             return View(shipments);
@@ -47,6 +48,7 @@ namespace Smart_MedWaste.Controllers
                 return NotFound();
 
             ViewBag.QrCodeBase64 = GenerateShipmentQrBase64(shipment);
+            ViewBag.CanCancel = CanUserCancel(shipment, user, GetPrimaryRole());
             return View(shipment);
         }
 
@@ -201,6 +203,19 @@ namespace Smart_MedWaste.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
+        // Same rules as ShipmentStatusPolicy.CanCancel, plus: a Carrier can only cancel
+        // a shipment that is assigned to their own carrier.
+        private static bool CanUserCancel(Shipment shipment, ApplicationUser user, string role)
+        {
+            if(!ShipmentStatusPolicy.CanCancel(shipment.Status, role))
+                return false;
+
+            if(role == "Carrier")
+                return shipment.CarrierId.HasValue && shipment.CarrierId == user.CarrierId;
+
+            return true;
+        }
+
         private string GetPrimaryRole()
         {
             if(User.IsInRole("Admin"))
@@ -297,7 +312,7 @@ namespace Smart_MedWaste.Controllers
                 return NotFound();
 
             string role = GetPrimaryRole();
-            if(!ShipmentStatusPolicy.CanCancel(shipment.Status, role))
+            if(!CanUserCancel(shipment, user, role))
             {
                 TempData["ErrorMessage"] = $"Cannot cancel shipment when status is {shipment.Status} for role {role}.";
                 return RedirectToAction(nameof(Details), new { id });
@@ -306,6 +321,12 @@ namespace Smart_MedWaste.Controllers
             if(string.IsNullOrWhiteSpace(cancellationReason))
             {
                 TempData["ErrorMessage"] = "Please provide a cancellation reason.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            if(cancellationReason.Trim().Length > 500)
+            {
+                TempData["ErrorMessage"] = "The cancellation reason must be 500 characters or fewer.";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
@@ -340,4 +361,5 @@ namespace Smart_MedWaste.Controllers
         #endregion
     }
 }
+
 

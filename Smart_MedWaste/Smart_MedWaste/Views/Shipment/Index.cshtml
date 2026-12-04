@@ -4,7 +4,79 @@
 @{
     ViewData["Title"] = "Shipments";
     ViewData["PageTheme"] = "shipments";
+
+    var processed = Model.Where(s => s.Status == ShipmentStatus.Processed).ToList();
+    var cancelled = Model.Where(s => s.Status == ShipmentStatus.Cancelled).ToList();
+    var active = Model.Where(s => s.Status != ShipmentStatus.Processed && s.Status != ShipmentStatus.Cancelled).ToList();
+    var sections = new[]
+    {
+        (Title: "Processed", Hint: "Treatment finished.", Items: processed),
+        (Title: "Cancelled", Hint: "Stopped before processing. Hover a row to see why and who cancelled it.", Items: cancelled),
+        (Title: "Active", Hint: "Registered, Picked Up, In Transit or Arrived.", Items: active)
+    };
+
+    // ChangedBy may look like "email (ID: ..., Role: Admin)". Show only email and role.
+    string ShortActor(string? changedBy)
+    {
+        if(string.IsNullOrWhiteSpace(changedBy))
+            return "Unknown";
+        var idx = changedBy.IndexOf(" (ID:", StringComparison.Ordinal);
+        if(idx < 0)
+            return changedBy;
+        var email = changedBy.Substring(0, idx);
+        var roleIdx = changedBy.IndexOf("Role: ", StringComparison.Ordinal);
+        var role = roleIdx >= 0 ? changedBy.Substring(roleIdx + 6).TrimEnd(')') : "";
+        return role.Length > 0 ? $"{email} ({role})" : email;
+    }
+
+    string HoverNote(Shipment s)
+    {
+        var logs = (s.TrackingLogs ?? new List<TrackingLog>())
+            .OrderByDescending(l => l.ChangedAt).ThenByDescending(l => l.Id).ToList();
+        if(logs.Count == 0)
+            return "No tracking history yet.";
+
+        if(s.Status == ShipmentStatus.Cancelled)
+        {
+            var log = logs.FirstOrDefault(l => l.Status == ShipmentStatus.Cancelled) ?? logs[0];
+            var notes = log.Notes ?? "";
+            var marker = "Reason/Notes:";
+            var mIdx = notes.IndexOf(marker, StringComparison.Ordinal);
+            var reason = mIdx >= 0 ? notes.Substring(mIdx + marker.Length).Trim() : notes;
+            if(string.IsNullOrWhiteSpace(reason))
+                reason = "No reason recorded.";
+            return $"Cancelled by {ShortActor(log.ChangedBy)} on {log.ChangedAt:yyyy-MM-dd HH:mm} UTC. Reason: {reason}";
+        }
+
+        var last = logs[0];
+        var text = $"Last update: {last.Status} by {ShortActor(last.ChangedBy)} on {last.ChangedAt:yyyy-MM-dd HH:mm} UTC.";
+        if(!string.IsNullOrWhiteSpace(last.Notes))
+        {
+            var n = last.Notes.Trim();
+            text += " " + (n.Length > 140 ? n.Substring(0, 140) + "..." : n);
+        }
+        return text;
+    }
 }
+
+<style>
+    .ship-detail-row {
+        display: none;
+    }
+
+        .ship-row:hover + .ship-detail-row,
+        .ship-detail-row:hover {
+            display: table-row;
+        }
+
+        .ship-detail-row td {
+            background: rgba(100, 116, 139, 0.08);
+            font-size: 0.85rem;
+            color: #475569;
+            padding-top: .4rem;
+            padding-bottom: .4rem;
+        }
+</style>
 
 <div class="container py-3">
     <div class="page-hero d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
@@ -52,57 +124,75 @@
         }
         else
         {
-            <div class="table-responsive">
-                <table class="table shipment-table align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th>#ID</th>
-                            <th>Status</th>
-                            <th>Facility ID</th>
-                            <th>Carrier ID</th>
-                            <th>Station ID</th>
-                            <th>Created At (UTC)</th>
-                            <th class="text-end">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach(var item in Model)
-                        {
-                            var statusClass = item.Status switch
-                            {
-                                ShipmentStatus.Registered => "status-registered",
-                                ShipmentStatus.PickedUp => "status-pickedup",
-                                ShipmentStatus.InTransit => "status-intransit",
-                                ShipmentStatus.Arrived => "status-arrived",
-                                ShipmentStatus.Processed => "status-processed",
-                                ShipmentStatus.Cancelled => "status-cancelled",
-                                _ => "status-registered"
-                            };
+            @foreach(var grp in sections)
+            {
+                <div class="d-flex flex-wrap align-items-baseline gap-2 mt-3 mb-2">
+                    <h5 class="fw-bold mb-0">@grp.Title (@grp.Items.Count)</h5>
+                    <span class="text-muted small">@grp.Hint</span>
+                </div>
 
-                            <tr>
-                                <td class="fw-semibold">#@item.Id</td>
-                                <td>
-                                    <span class="status-pill @statusClass">@item.Status</span>
-                                </td>
-                                <td>@(item.FacilityId?.ToString() ?? "-")</td>
-                                <td>@(item.CarrierId?.ToString() ?? "-")</td>
-                                <td>@(item.StationId?.ToString() ?? "-")</td>
-                                <td class="text-muted small">@item.CreateAt.ToString("yyyy-MM-dd HH:mm")</td>
-                                <td class="text-end">
-                                    <div class="d-inline-block text-start action-hint-box py-1 px-2" style="--accent-primary: #4f46e5;">
-                                        <a asp-controller="Shipment" asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-accent px-3">
-                                            Inspect &amp; Manage
-                                        </a>
-                                        <div class="action-hint-text">
-                                            Opens QR code, tracking timeline, status updates, and cancellation controls.
-                                        </div>
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                @if(!grp.Items.Any())
+                {
+                    <p class="text-muted small mb-4">No @grp.Title.ToLower() shipments.</p>
+                }
+                else
+                {
+                    <div class="table-responsive mb-4">
+                        <table class="table shipment-table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>#ID</th>
+                                    <th>Status</th>
+                                    <th>Facility ID</th>
+                                    <th>Carrier ID</th>
+                                    <th>Station ID</th>
+                                    <th>Created At (UTC)</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach(var item in grp.Items)
+                                {
+                                    var statusClass = item.Status switch
+                                    {
+                                        ShipmentStatus.Registered => "status-registered",
+                                        ShipmentStatus.PickedUp => "status-pickedup",
+                                        ShipmentStatus.InTransit => "status-intransit",
+                                        ShipmentStatus.Arrived => "status-arrived",
+                                        ShipmentStatus.Processed => "status-processed",
+                                        ShipmentStatus.Cancelled => "status-cancelled",
+                                        _ => "status-registered"
+                                    };
+
+                                    <tr class="ship-row">
+                                        <td class="fw-semibold">#@item.Id</td>
+                                        <td>
+                                            <span class="status-pill @statusClass">@item.Status</span>
+                                        </td>
+                                        <td>@(item.FacilityId?.ToString() ?? "-")</td>
+                                        <td>@(item.CarrierId?.ToString() ?? "-")</td>
+                                        <td>@(item.StationId?.ToString() ?? "-")</td>
+                                        <td class="text-muted small">@item.CreateAt.ToString("yyyy-MM-dd HH:mm")</td>
+                                        <td class="text-end">
+                                            <div class="d-inline-block text-start action-hint-box py-1 px-2" style="--accent-primary: #4f46e5;">
+                                                <a asp-controller="Shipment" asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-accent px-3">
+                                                    Inspect &amp; Manage
+                                                </a>
+                                                <div class="action-hint-text">
+                                                    Opens QR code, tracking timeline, status updates, and cancellation controls.
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr class="ship-detail-row">
+                                        <td colspan="7">@HoverNote(item)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            }
         }
     </div>
 </div>

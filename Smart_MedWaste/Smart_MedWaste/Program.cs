@@ -29,6 +29,9 @@ namespace Smart_MedWaste
 
             builder.Services.AddScoped<IShipmentService, ShipmentService>();
 
+            builder.Services.AddMemoryCache();
+            builder.Services.AddSingleton<IQrLoginService, QrLoginService>();
+
             builder.Services.ConfigureApplicationCookie(op =>
             op.LoginPath = "/Account/Login");
 
@@ -63,4 +66,5 @@ namespace Smart_MedWaste
         }
     }
 }
+
 

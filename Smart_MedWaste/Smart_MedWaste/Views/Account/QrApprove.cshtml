@@ -1,0 +1,38 @@
+﻿@{
+    ViewData["Title"] = "Approve QR Login";
+    ViewData["PageTheme"] = "auth";
+    string qrId = ViewBag.QrId as string ?? string.Empty;
+    bool done = ViewBag.Done == true;
+    bool success = ViewBag.Success == true;
+}
+
+<div class="auth-wrapper">
+    <div class="auth-shell row g-0 justify-content-center">
+        <div class="col-lg-7 auth-form-panel text-center">
+            <h2 class="fw-bold mb-2">Approve QR Login</h2>
+
+            @if(!done)
+            {
+                <p class="text-muted mb-4">
+                    You are signed in as <strong>@User.Identity?.Name</strong>.
+                    Approve only if you just opened the QR code on your own computer.
+                    That computer will be signed in as you.
+                </p>
+
+                <form asp-action="QrApprove" method="post">
+                    <input type="hidden" name="id" value="@qrId" />
+                    <button type="submit" class="btn btn-login-teal w-100 py-2 fw-semibold mb-2">Approve sign-in</button>
+                </form>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary w-100 py-2">Cancel</a>
+            }
+            else if(success)
+            {
+                <div class="alert alert-success">Approved. Your computer will sign in within a few seconds. You can close this page.</div>
+            }
+            else
+            {
+                <div class="alert alert-danger">This QR code expired or was already used. Go back to the login page on your computer and scan the new code.</div>
+            }
+        </div>
+    </div>
+</div>

@@ -5,14 +5,17 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Smart_MedWaste.Data;
 using Smart_MedWaste.Models;
+using Smart_MedWaste.Services;
 
 namespace Smart_MedWaste.Controllers;
 
 public class AccountController(SignInManager<ApplicationUser> signInManager,
-    ApplicationDbContext context) : Controller
+    ApplicationDbContext context,
+    IQrLoginService qrLogin) : Controller
 {
     private readonly SignInManager<ApplicationUser> _signInManager = signInManager;
     private readonly ApplicationDbContext _context = context;
+    private readonly IQrLoginService _qrLogin = qrLogin;
     private static readonly List<string> AllowedRegistrationRoles =
     [
         "Facility",
@@ -70,6 +73,79 @@ public class AccountController(SignInManager<ApplicationUser> signInManager,
         await _signInManager.SignOutAsync();
         return RedirectToAction("Login", "Account");
     }
+    #region QR Login
+
+    // Called by the login page (PC browser). Creates a one-time code and returns the QR image.
+    [HttpPost]
+    [AllowAnonymous]
+    [IgnoreAntiforgeryToken]
+    public IActionResult QrStart()
+    {
+        var session = _qrLogin.Create();
+        var approveUrl = Url.Action("QrApprove", "Account", new { id = session.Id }, Request.Scheme)!;
+
+        using var qrGenerator = new QRCoder.QRCodeGenerator();
+        using var qrCodeData = qrGenerator.CreateQrCode(approveUrl, QRCoder.QRCodeGenerator.ECCLevel.Q);
+        using var qrCode = new QRCoder.PngByteQRCode(qrCodeData);
+        var png = Convert.ToBase64String(qrCode.GetGraphic(pixelsPerModule: 6));
+
+        return Json(new { id = session.Id, secret = session.Secret, qr = png });
+    }
+
+    // The login page asks every few seconds: pending, approved or expired.
+    [HttpPost]
+    [AllowAnonymous]
+    [IgnoreAntiforgeryToken]
+    public IActionResult QrStatus(string id, string secret)
+    {
+        var status = _qrLogin.GetStatus(id, secret);
+        return Json(new { status = status.ToString().ToLowerInvariant() });
+    }
+
+    // Phone: shows the confirm page. A user who is not signed in is sent to Login first.
+    [HttpGet]
+    [Authorize]
+    public IActionResult QrApprove(string id)
+    {
+        ViewBag.QrId = id;
+        return View();
+    }
+
+    // Phone: the signed-in user confirms that the PC may sign in as them.
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> QrApprove(string id, bool confirm = true)
+    {
+        ViewBag.QrId = id;
+        var user = await _signInManager.UserManager.GetUserAsync(User);
+        if(user == null || !user.IsApproved)
+            return Challenge();
+
+        ViewBag.Done = true;
+        ViewBag.Success = _qrLogin.Approve(id, user.Id);
+        return View();
+    }
+
+    // PC: once approved, the login page posts here to finish signing in.
+    [HttpPost]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> QrComplete(string id, string secret)
+    {
+        var userId = _qrLogin.Consume(id, secret);
+        var user = userId == null ? null : await _signInManager.UserManager.FindByIdAsync(userId);
+        if(user == null || !user.IsApproved)
+        {
+            return RedirectToAction("Login", "Account");
+        }
+
+        await _signInManager.SignInAsync(user, isPersistent: false);
+        return RedirectToAction("Index", "Home");
+    }
+
+    #endregion
+
     [HttpGet]
     public IActionResult Register()
     {
@@ -352,3 +428,4 @@ public class AccountController(SignInManager<ApplicationUser> signInManager,
         return RedirectToAction("Index", "Home");
     }
 }
+

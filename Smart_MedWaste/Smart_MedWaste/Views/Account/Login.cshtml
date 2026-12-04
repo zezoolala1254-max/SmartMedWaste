@@ -56,6 +56,22 @@
                 </div>
             </form>
 
+            <div class="mt-4 pt-3 border-top text-center" id="qrBox">
+                <h6 class="fw-semibold mb-1">Sign in with QR code</h6>
+                <p class="text-muted small mb-2">Scan with your phone (already signed in) and tap Approve.</p>
+                <div id="qrImageWrap" style="min-height: 170px;">
+                    <img id="qrImage" alt="QR login code" style="width: 170px; height: 170px; display: none;" />
+                    <div id="qrLoading" class="text-muted small py-5">Loading QR code...</div>
+                </div>
+                <div id="qrMessage" class="small text-muted mt-1"></div>
+                <div class="small mt-1"><a id="qrLink" href="#" target="_blank" rel="noopener" style="display: none;">Can't scan? Open the approve link</a></div>
+                <button type="button" id="qrRefresh" class="btn btn-sm btn-outline-secondary mt-2" style="display: none;">New QR code</button>
+                <form id="qrForm" asp-action="QrComplete" method="post" class="d-none">
+                    <input type="hidden" name="id" id="qrFormId" />
+                    <input type="hidden" name="secret" id="qrFormSecret" />
+                </form>
+            </div>
+
             <div class="interactive-btn-box mt-3" style="--btn-ring-color: #059669;">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <span class="small text-muted">New to Smart_MedWaste?</span>
@@ -80,5 +96,68 @@
             input.type = isHidden ? "text" : "password";
             btnElement.textContent = isHidden ? "Hide" : "Show";
         }
+
+        (function () {
+            const img = document.getElementById("qrImage");
+            const loading = document.getElementById("qrLoading");
+            const msg = document.getElementById("qrMessage");
+            const link = document.getElementById("qrLink");
+            const refresh = document.getElementById("qrRefresh");
+            let timer = null;
+
+            function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+            async function post(url, body) {
+                const res = await fetch(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: new URLSearchParams(body)
+                });
+                return res.json();
+            }
+
+            async function startQr() {
+                stop();
+                refresh.style.display = "none";
+                img.style.display = "none";
+                link.style.display = "none";
+                loading.style.display = "block";
+                msg.textContent = "";
+                try {
+                    const data = await post("@Url.Action("QrStart", "Account")", {});
+                    img.src = "data:image/png;base64," + data.qr;
+                    img.style.display = "inline-block";
+                    loading.style.display = "none";
+                    link.href = window.location.origin + "@Url.Action("QrApprove", "Account")" + "?id=" + data.id;
+                    link.style.display = "inline";
+                    msg.textContent = "Waiting for approval from your phone... (valid for 2 minutes)";
+                    timer = setInterval(async function () {
+                        try {
+                            const st = await post("@Url.Action("QrStatus", "Account")", { id: data.id, secret: data.secret });
+                            if (st.status === "approved") {
+                                stop();
+                                msg.textContent = "Approved. Signing you in...";
+                                document.getElementById("qrFormId").value = data.id;
+                                document.getElementById("qrFormSecret").value = data.secret;
+                                document.getElementById("qrForm").submit();
+                            } else if (st.status === "expired") {
+                                stop();
+                                img.style.display = "none";
+                                link.style.display = "none";
+                                msg.textContent = "This QR code expired.";
+                                refresh.style.display = "inline-block";
+                            }
+                        } catch (e) { }
+                    }, 2000);
+                } catch (e) {
+                    loading.style.display = "none";
+                    msg.textContent = "Could not load the QR code.";
+                    refresh.style.display = "inline-block";
+                }
+            }
+
+            refresh.addEventListener("click", startQr);
+            startQr();
+        })();
     </script>
 }

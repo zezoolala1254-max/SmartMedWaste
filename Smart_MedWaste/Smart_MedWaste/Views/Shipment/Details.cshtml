@@ -151,6 +151,7 @@
                     <form asp-action="UpdateStatus" method="post">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="rowVersion" value="@(Model.RowVersion is null ? "" : Convert.ToBase64String(Model.RowVersion))" />
 
                         <div class="mb-3">
                             <label for="newStatus" class="form-label fw-semibold">Target Status</label>
@@ -235,6 +236,7 @@
                         <form asp-action="CancelShipment" method="post">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="id" value="@Model.Id" />
+                            <input type="hidden" name="rowVersion" value="@(Model.RowVersion is null ? "" : Convert.ToBase64String(Model.RowVersion))" />
 
                             <div class="mb-3">
                                 <label for="cancellationReason" class="form-label fw-semibold">Cancellation Reason</label>
@@ -282,3 +284,4 @@
         </div>
     </div>
 </div>
+

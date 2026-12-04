@@ -122,7 +122,8 @@ namespace Smart_MedWaste.Controllers
             string? notes,
             string? treatmentMethod = null,
             decimal? temperature = null,
-            bool isEmergencyOverride = false)
+            bool isEmergencyOverride = false,
+            string? rowVersion = null)
         {
             var user = await _userManager.GetUserAsync(User);
             if(user == null)
@@ -136,6 +137,12 @@ namespace Smart_MedWaste.Controllers
             if(shipment == null)
             {
                 return NotFound();
+            }
+
+            if(!TrySetOriginalRowVersion(shipment, rowVersion))
+            {
+                TempData["ErrorMessage"] = "The page data is invalid. Please reload and try again.";
+                return RedirectToAction(nameof(Details), new { id });
             }
 
             string role = GetPrimaryRole();
@@ -217,7 +224,15 @@ namespace Smart_MedWaste.Controllers
             };
 
             _context.TrackingLogs.Add(trackingLog);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch(DbUpdateConcurrencyException)
+            {
+                TempData["ErrorMessage"] = "This shipment was changed by someone else. Please review the latest status and try again.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
 
             TempData["SuccessMessage"] = $"Shipment status updated to {newStatus}.";
             return RedirectToAction(nameof(Details), new { id });
@@ -234,6 +249,24 @@ namespace Smart_MedWaste.Controllers
                 return shipment.CarrierId.HasValue && shipment.CarrierId == user.CarrierId;
 
             return true;
+        }
+
+        // Uses the RowVersion the user saw on the page, so a stale page is rejected on save.
+        // If the page sent none (empty), the current database value is used as before.
+        private bool TrySetOriginalRowVersion(Shipment shipment, string? rowVersion)
+        {
+            if(string.IsNullOrWhiteSpace(rowVersion))
+                return true;
+
+            try
+            {
+                _context.Entry(shipment).Property(s => s.RowVersion).OriginalValue = Convert.FromBase64String(rowVersion);
+                return true;
+            }
+            catch(FormatException)
+            {
+                return false;
+            }
         }
 
         private string GetPrimaryRole()
@@ -320,7 +353,7 @@ namespace Smart_MedWaste.Controllers
         [HttpPost]
         [Authorize(Roles = "Admin,Facility,Carrier")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CancelShipment(int id, string? cancellationReason)
+        public async Task<IActionResult> CancelShipment(int id, string? cancellationReason, string? rowVersion = null)
         {
             var user = await _userManager.GetUserAsync(User);
             if(user == null)
@@ -330,6 +363,12 @@ namespace Smart_MedWaste.Controllers
                 .FirstOrDefaultAsync(s => s.Id == id);
             if(shipment == null)
                 return NotFound();
+
+            if(!TrySetOriginalRowVersion(shipment, rowVersion))
+            {
+                TempData["ErrorMessage"] = "The page data is invalid. Please reload and try again.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
 
             string role = GetPrimaryRole();
             if(!CanUserCancel(shipment, user, role))
@@ -369,7 +408,15 @@ namespace Smart_MedWaste.Controllers
             };
 
             _context.TrackingLogs.Add(trackingLog);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch(DbUpdateConcurrencyException)
+            {
+                TempData["ErrorMessage"] = "This shipment was changed by someone else. Please review the latest status and try again.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
 
             TempData["AdminCancellationAlert"] =
                 $"Shipment #{shipment.Id} status changed to Cancelled | Changed By: {actorInfo} | At: {cancelledAt:yyyy-MM-dd HH:mm} UTC | Reason/Notes: {cleanReason}";

@@ -268,7 +268,7 @@ namespace Smart_MedWaste.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Carrier", (string)null);
+                    b.ToTable("Carrier");
                 });
 
             modelBuilder.Entity("Smart_MedWaste.Models.Facility", b =>
@@ -292,7 +292,7 @@ namespace Smart_MedWaste.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Facilities", (string)null);
+                    b.ToTable("Facilities");
                 });
 
             modelBuilder.Entity("Smart_MedWaste.Models.ProcessingRecord", b =>
@@ -325,7 +325,7 @@ namespace Smart_MedWaste.Migrations
                         .IsUnique()
                         .HasFilter("[ShipmentId] IS NOT NULL");
 
-                    b.ToTable("ProcessingRecords", (string)null);
+                    b.ToTable("ProcessingRecords");
                 });
 
             modelBuilder.Entity("Smart_MedWaste.Models.Shipment", b =>
@@ -349,6 +349,11 @@ namespace Smart_MedWaste.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<int?>("StationId")
                         .HasColumnType("int");
 
@@ -370,7 +375,7 @@ namespace Smart_MedWaste.Migrations
 
                     b.HasIndex("StationId");
 
-                    b.ToTable("Shipments", (string)null);
+                    b.ToTable("Shipments");
                 });
 
             modelBuilder.Entity("Smart_MedWaste.Models.Station", b =>
@@ -394,7 +399,7 @@ namespace Smart_MedWaste.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Stations", (string)null);
+                    b.ToTable("Stations");
                 });
 
             modelBuilder.Entity("Smart_MedWaste.Models.TrackingLog", b =>
@@ -424,7 +429,7 @@ namespace Smart_MedWaste.Migrations
 
                     b.HasIndex("ShipmentId");
 
-                    b.ToTable("TrackingLogs", (string)null);
+                    b.ToTable("TrackingLogs");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

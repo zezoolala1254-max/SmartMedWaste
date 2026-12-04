@@ -53,7 +53,7 @@ namespace Smart_MedWaste.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Station station)
+        public async Task<IActionResult> Create([Bind("Name,Address,Capacity")] Station station)
         {
             if(ModelState.IsValid)
             {
@@ -78,7 +78,7 @@ namespace Smart_MedWaste.Controllers
 
         [HttpPost, ActionName("Edit")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(Station station)
+        public async Task<IActionResult> Edit([Bind("Id,Name,Address,Capacity")] Station station)
         {
             if(!ModelState.IsValid)
                 return View(station);
@@ -176,3 +176,4 @@ namespace Smart_MedWaste.Controllers
         }
     }
 }
+

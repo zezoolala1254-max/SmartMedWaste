@@ -120,6 +120,8 @@ namespace Smart_MedWaste.Controllers
             int id,
             ShipmentStatus newStatus,
             string? notes,
+            string? treatmentMethod = null,
+            decimal? temperature = null,
             bool isEmergencyOverride = false)
         {
             var user = await _userManager.GetUserAsync(User);
@@ -143,6 +145,22 @@ namespace Smart_MedWaste.Controllers
             {
                 TempData["ErrorMessage"] = $"Cannot transition shipment from {shipment.Status} to {newStatus} with role {role}.";
                 return RedirectToAction(nameof(Details), new { id });
+            }
+
+            string? cleanTreatment = treatmentMethod?.Trim();
+            if(newStatus == ShipmentStatus.Processed)
+            {
+                if(string.IsNullOrWhiteSpace(cleanTreatment) || cleanTreatment.Length > 100)
+                {
+                    TempData["ErrorMessage"] = "Please enter the treatment method (up to 100 characters) to mark the shipment as Processed.";
+                    return RedirectToAction(nameof(Details), new { id });
+                }
+
+                if(temperature is null || temperature < 0 || temperature > 2000)
+                {
+                    TempData["ErrorMessage"] = "Please enter a temperature between 0 and 2000 \u00B0C to mark the shipment as Processed.";
+                    return RedirectToAction(nameof(Details), new { id });
+                }
             }
 
             shipment.Status = newStatus;
@@ -173,8 +191,8 @@ namespace Smart_MedWaste.Controllers
                     var processingRecord = new ProcessingRecord
                     {
                         ShipmentId = shipment.Id,
-                        TreatmentMethod = "Standard Treatment",
-                        Temperature = 0m,
+                        TreatmentMethod = cleanTreatment!,
+                        Temperature = temperature!.Value,
                         Notes = logNotes,
                         ProcessedAt = DateTime.UtcNow
                     };
@@ -182,6 +200,8 @@ namespace Smart_MedWaste.Controllers
                 }
                 else
                 {
+                    shipment.ProcessingRecord.TreatmentMethod = cleanTreatment!;
+                    shipment.ProcessingRecord.Temperature = temperature!.Value;
                     shipment.ProcessingRecord.Notes = logNotes;
                     shipment.ProcessingRecord.ProcessedAt = DateTime.UtcNow;
                 }

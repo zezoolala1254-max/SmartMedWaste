@@ -116,6 +116,10 @@
                         <div class="info-value">@Model.ProcessingRecord.TreatmentMethod</div>
                     </div>
                     <div class="info-box mb-2">
+                        <div class="info-label">Temperature (&deg;C)</div>
+                        <div class="info-value">@Model.ProcessingRecord.Temperature.ToString("0.##")</div>
+                    </div>
+                    <div class="info-box mb-2">
                         <div class="info-label">Processed At (UTC)</div>
                         <div class="info-value">@Model.ProcessingRecord.ProcessedAt.ToString("yyyy-MM-dd HH:mm")</div>
                     </div>
@@ -163,6 +167,24 @@
                             <input id="notes" type="text" name="notes" class="form-control auth-input" placeholder="Optional handover or processing notes" @(isCancelled && !isAdmin ? "disabled" : null) />
                         </div>
 
+                        <div id="processingFields" class="mb-3" style="display:none;">
+                            <div class="mb-3">
+                                <label for="treatmentMethod" class="form-label fw-semibold">Treatment Method</label>
+                                <input id="treatmentMethod" type="text" name="treatmentMethod" list="treatmentMethods" maxlength="100" class="form-control auth-input" placeholder="e.g. Autoclave" />
+                                <datalist id="treatmentMethods">
+                                    <option value="Autoclave"></option>
+                                    <option value="Incineration"></option>
+                                    <option value="Microwave"></option>
+                                    <option value="Chemical Disinfection"></option>
+                                </datalist>
+                            </div>
+                            <div class="mb-3">
+                                <label for="temperature" class="form-label fw-semibold">Temperature (&deg;C)</label>
+                                <input id="temperature" type="number" step="0.1" min="0" max="2000" name="temperature" class="form-control auth-input" placeholder="e.g. 134" />
+                            </div>
+                            <div class="form-text">Required when the target status is Processed.</div>
+                        </div>
+
                         @if(isAdmin)
                         {
                             <div class="form-check mb-3">
@@ -183,6 +205,21 @@
                             </div>
                         </div>
                     </form>
+                    <script>
+                                        (function () {
+                                            var status = document.getElementById("newStatus");
+                                            var box = document.getElementById("processingFields");
+                                            if (!status || !box) return;
+                                            function toggle() {
+                                                var show = status.value === "Processed";
+                                                box.style.display = show ? "block" : "none";
+                                                document.getElementById("treatmentMethod").required = show;
+                                                document.getElementById("temperature").required = show;
+                                            }
+                                            status.addEventListener("change", toggle);
+                                            toggle();
+                                        })();
+                    </script>
                 </div>
             }
 

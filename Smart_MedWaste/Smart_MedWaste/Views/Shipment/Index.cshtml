@@ -1,18 +1,26 @@
-﻿@model IEnumerable<Smart_MedWaste.Models.Shipment>
+﻿@model Smart_MedWaste.Models.PagedResult<Smart_MedWaste.Models.Shipment>
 @using Smart_MedWaste.Models
 
 @{
     ViewData["Title"] = "Shipments";
     ViewData["PageTheme"] = "shipments";
 
-    var processed = Model.Where(s => s.Status == ShipmentStatus.Processed).ToList();
-    var cancelled = Model.Where(s => s.Status == ShipmentStatus.Cancelled).ToList();
-    var active = Model.Where(s => s.Status != ShipmentStatus.Processed && s.Status != ShipmentStatus.Cancelled).ToList();
+    var active = Model;
+    var processed = (PagedResult<Shipment>) ViewBag.Processed;
+    var cancelled = (PagedResult<Shipment>) ViewBag.Cancelled;
     var sections = new[]
     {
-        (Title: "Processed", Hint: "Treatment finished.", Items: processed),
-        (Title: "Cancelled", Hint: "Stopped before processing. Hover a row to see why and who cancelled it.", Items: cancelled),
-        (Title: "Active", Hint: "Registered, Picked Up, In Transit or Arrived.", Items: active)
+        (Key: "processed", Title: "Processed", Hint: "Treatment finished.", Result: processed),
+        (Key: "cancelled", Title: "Cancelled", Hint: "Stopped before processing. Hover a row to see why and who cancelled it.", Result: cancelled),
+        (Key: "active", Title: "Active", Hint: "Registered, Picked Up, In Transit or Arrived.", Result: active)
+    };
+
+    // Keeps the other sections' pages when one section changes page.
+    Dictionary<string, string> PageRoute(string key, int target) => new()
+    {
+        ["activePage"] = (key == "active" ? target : active.Page).ToString(),
+        ["processedPage"] = (key == "processed" ? target : processed.Page).ToString(),
+        ["cancelledPage"] = (key == "cancelled" ? target : cancelled.Page).ToString()
     };
 
     // ChangedBy may look like "email (ID: ..., Role: Admin)". Show only email and role.
@@ -109,7 +117,7 @@
     }
 
     <div class="shipment-panel">
-        @if(!Model.Any())
+        @if(processed.TotalCount + cancelled.TotalCount + active.TotalCount == 0)
         {
             <div class="text-center py-5">
                 <h5 class="fw-semibold mb-2">No shipments found yet</h5>
@@ -127,11 +135,11 @@
             @foreach(var grp in sections)
             {
                 <div class="d-flex flex-wrap align-items-baseline gap-2 mt-3 mb-2">
-                    <h5 class="fw-bold mb-0">@grp.Title (@grp.Items.Count)</h5>
+                    <h5 class="fw-bold mb-0">@grp.Title (@grp.Result.TotalCount)</h5>
                     <span class="text-muted small">@grp.Hint</span>
                 </div>
 
-                @if(!grp.Items.Any())
+                @if(!grp.Result.Items.Any())
                 {
                     <p class="text-muted small mb-4">No @grp.Title.ToLower() shipments.</p>
                 }
@@ -151,7 +159,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach(var item in grp.Items)
+                                @foreach(var item in grp.Result.Items)
                                 {
                                     var statusClass = item.Status switch
                                     {
@@ -191,8 +199,26 @@
                             </tbody>
                         </table>
                     </div>
+
+                    @if(grp.Result.TotalPages > 1)
+                    {
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+                            <span class="text-muted small">Page @grp.Result.Page of @grp.Result.TotalPages (@grp.Result.TotalCount shipments)</span>
+                            <div class="d-flex gap-2">
+                                @if(grp.Result.HasPrevious)
+                                {
+                                    <a asp-action="Index" asp-all-route-data="@PageRoute(grp.Key, grp.Result.Page - 1)" class="btn btn-sm btn-outline-secondary">&larr; Previous</a>
+                                }
+                                @if(grp.Result.HasNext)
+                                {
+                                    <a asp-action="Index" asp-all-route-data="@PageRoute(grp.Key, grp.Result.Page + 1)" class="btn btn-sm btn-outline-secondary">Next &rarr;</a>
+                                }
+                            </div>
+                        </div>
+                    }
                 }
             }
         }
     </div>
 </div>
+

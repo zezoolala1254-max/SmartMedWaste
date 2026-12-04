@@ -17,17 +17,45 @@ namespace Smart_MedWaste.Controllers
         #region Queries & Views
 
         [Authorize(Roles = "Admin,Facility,Station,Carrier")]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int activePage = 1, int processedPage = 1, int cancelledPage = 1)
         {
             var user = await _userManager.GetUserAsync(User);
             if(user == null)
                 return Challenge();
 
-            var shipments = await ScopeShipments(_context.Shipments, user, GetPrimaryRole())
+            var scoped = ScopeShipments(_context.Shipments, user, GetPrimaryRole());
+
+            var active = await GetPageAsync(
+                scoped.Where(s => s.Status != ShipmentStatus.Processed && s.Status != ShipmentStatus.Cancelled),
+                activePage);
+            ViewBag.Processed = await GetPageAsync(scoped.Where(s => s.Status == ShipmentStatus.Processed), processedPage);
+            ViewBag.Cancelled = await GetPageAsync(scoped.Where(s => s.Status == ShipmentStatus.Cancelled), cancelledPage);
+
+            return View(active);
+        }
+
+        private const int PageSize = 10;
+
+        private static async Task<PagedResult<Shipment>> GetPageAsync(IQueryable<Shipment> query, int page)
+        {
+            var total = await query.CountAsync();
+            var totalPages = Math.Max(1, (int) Math.Ceiling(total / (double) PageSize));
+            page = Math.Min(Math.Max(page, 1), totalPages);
+
+            var items = await query
                 .Include(s => s.TrackingLogs)
-                .OrderByDescending(c => c.Id)
+                .OrderByDescending(s => s.Id)
+                .Skip((page - 1) * PageSize)
+                .Take(PageSize)
                 .ToListAsync();
-            return View(shipments);
+
+            return new PagedResult<Shipment>
+            {
+                Items = items,
+                Page = page,
+                PageSize = PageSize,
+                TotalCount = total
+            };
         }
 
         [Authorize(Roles = "Admin,Facility,Station,Carrier")]

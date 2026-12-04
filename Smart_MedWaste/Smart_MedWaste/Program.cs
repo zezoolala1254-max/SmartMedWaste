@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.UI;
 using Microsoft.EntityFrameworkCore;
 using Smart_MedWaste.Data;
 using Smart_MedWaste.Models;
+using Smart_MedWaste.Services;
 
 namespace Smart_MedWaste
 {
@@ -25,6 +26,8 @@ namespace Smart_MedWaste
 
             // Add services to the container.
             builder.Services.AddControllersWithViews();
+
+            builder.Services.AddScoped<IShipmentService, ShipmentService>();
 
             builder.Services.ConfigureApplicationCookie(op =>
             op.LoginPath = "/Account/Login");
@@ -60,3 +63,4 @@ namespace Smart_MedWaste
         }
     }
 }
+

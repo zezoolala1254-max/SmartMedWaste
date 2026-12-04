@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="Smart_MedWaste.Tests/Smart_MedWaste.Tests.csproj" />
   <Project Path="Smart_MedWaste/Smart_MedWaste.csproj" />
 </Solution>

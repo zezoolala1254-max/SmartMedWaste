@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,10 +13,35 @@ namespace Smart_MedWaste.Controllers
     {
         private readonly ApplicationDbContext _context = context;
 
+        private async Task<int?> GetMyOrganizationIdAsync()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            return await _context.Users
+                .Where(u => u.Id == userId)
+                .Select(u => u.StationId)
+                .FirstOrDefaultAsync();
+        }
+
+        private async Task<bool> CanAccessAsync(int id)
+        {
+            if(User.IsInRole("Admin"))
+                return true;
+
+            var myId = await GetMyOrganizationIdAsync();
+            return myId.HasValue && myId.Value == id;
+        }
+
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var result = await _context.Stations.OrderBy(c => c.Name).ToListAsync();
+            var query = _context.Stations.AsQueryable();
+            if(!User.IsInRole("Admin"))
+            {
+                var myId = await GetMyOrganizationIdAsync();
+                query = query.Where(x => x.Id == myId);
+            }
+
+            var result = await query.OrderBy(c => c.Name).ToListAsync();
             return View(result);
         }
 
@@ -44,6 +70,9 @@ namespace Smart_MedWaste.Controllers
             var result = await _context.Stations.FindAsync(id);
             if(result == null)
                 return NotFound();
+
+            if(!await CanAccessAsync(id))
+                return NotFound();
             return View(result);
         }
 
@@ -56,6 +85,9 @@ namespace Smart_MedWaste.Controllers
 
             var result = await _context.Stations.FindAsync(station.Id);
             if(result is null)
+                return NotFound();
+
+            if(!await CanAccessAsync(station.Id))
                 return NotFound();
 
             result.Name = station.Name;
@@ -72,6 +104,9 @@ namespace Smart_MedWaste.Controllers
         {
             var result = await _context.Stations.FindAsync(id);
             if(result == null)
+                return NotFound();
+
+            if(!await CanAccessAsync(id))
                 return NotFound();
 
             var linkedUsersCount = await _context.Users.CountAsync(u => u.StationId == id);
@@ -103,6 +138,9 @@ namespace Smart_MedWaste.Controllers
         {
             var result = await _context.Stations.FindAsync(id);
             if(result == null)
+                return NotFound();
+
+            if(!await CanAccessAsync(id))
                 return NotFound();
 
             var linkedUsersCount = await _context.Users.CountAsync(u => u.StationId == id);

@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,9 +13,34 @@ namespace Smart_MedWaste.Controllers
     {
         private readonly ApplicationDbContext _context = context;
 
+        private async Task<int?> GetMyOrganizationIdAsync()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            return await _context.Users
+                .Where(u => u.Id == userId)
+                .Select(u => u.CarrierId)
+                .FirstOrDefaultAsync();
+        }
+
+        private async Task<bool> CanAccessAsync(int id)
+        {
+            if(User.IsInRole("Admin"))
+                return true;
+
+            var myId = await GetMyOrganizationIdAsync();
+            return myId.HasValue && myId.Value == id;
+        }
+
         public async Task<IActionResult> Index()
         {
-            var carrier = await _context.Carrier
+            var query = _context.Carrier.AsQueryable();
+            if(!User.IsInRole("Admin"))
+            {
+                var myId = await GetMyOrganizationIdAsync();
+                query = query.Where(x => x.Id == myId);
+            }
+
+            var carrier = await query
                 .OrderBy(c => c.Name)
                 .ToListAsync();
             return View(carrier);
@@ -45,6 +71,9 @@ namespace Smart_MedWaste.Controllers
             if(carrier == null)
                 return NotFound();
 
+            if(!await CanAccessAsync(id))
+                return NotFound();
+
             return View(carrier);
         }
 
@@ -57,6 +86,9 @@ namespace Smart_MedWaste.Controllers
 
             var existingCarrier = await _context.Carrier.FindAsync(carrier.Id);
             if(existingCarrier == null)
+                return NotFound();
+
+            if(!await CanAccessAsync(carrier.Id))
                 return NotFound();
 
             existingCarrier.Name = carrier.Name;
@@ -73,6 +105,9 @@ namespace Smart_MedWaste.Controllers
         {
             var carrier = await _context.Carrier.FindAsync(id);
             if(carrier == null)
+                return NotFound();
+
+            if(!await CanAccessAsync(id))
                 return NotFound();
 
             var linkedUsersCount = await _context.Users.CountAsync(u => u.CarrierId == id);
@@ -104,6 +139,9 @@ namespace Smart_MedWaste.Controllers
         {
             var carrier = await _context.Carrier.FindAsync(id);
             if(carrier == null)
+                return NotFound();
+
+            if(!await CanAccessAsync(id))
                 return NotFound();
 
             var linkedUsersCount = await _context.Users.CountAsync(u => u.CarrierId == id);

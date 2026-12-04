@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Smart_MedWaste.Data;
@@ -11,9 +12,34 @@ namespace Smart_MedWaste.Controllers
     {
         private readonly ApplicationDbContext _context = context;
 
+        private async Task<int?> GetMyOrganizationIdAsync()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            return await _context.Users
+                .Where(u => u.Id == userId)
+                .Select(u => u.FacilityId)
+                .FirstOrDefaultAsync();
+        }
+
+        private async Task<bool> CanAccessAsync(int id)
+        {
+            if(User.IsInRole("Admin"))
+                return true;
+
+            var myId = await GetMyOrganizationIdAsync();
+            return myId.HasValue && myId.Value == id;
+        }
+
         public async Task<IActionResult> Index()
         {
-            var facilities = await _context.Facilities
+            var query = _context.Facilities.AsQueryable();
+            if(!User.IsInRole("Admin"))
+            {
+                var myId = await GetMyOrganizationIdAsync();
+                query = query.Where(x => x.Id == myId);
+            }
+
+            var facilities = await query
                 .OrderBy(c => c.Name)
                 .ToListAsync();
             return View(facilities);
@@ -46,6 +72,9 @@ namespace Smart_MedWaste.Controllers
             if(facility == null)
                 return NotFound();
 
+            if(!await CanAccessAsync(id))
+                return NotFound();
+
             return View(facility);
         }
 
@@ -58,6 +87,9 @@ namespace Smart_MedWaste.Controllers
 
             var existingFacility = await _context.Facilities.FindAsync(facility.Id);
             if(existingFacility == null)
+                return NotFound();
+
+            if(!await CanAccessAsync(facility.Id))
                 return NotFound();
 
             existingFacility.Name = facility.Name;
@@ -73,6 +105,9 @@ namespace Smart_MedWaste.Controllers
         {
             var facility = await _context.Facilities.FindAsync(id);
             if(facility == null)
+                return NotFound();
+
+            if(!await CanAccessAsync(id))
                 return NotFound();
 
             var linkedUsersCount = await _context.Users.CountAsync(u => u.FacilityId == id);
@@ -103,6 +138,9 @@ namespace Smart_MedWaste.Controllers
         {
             var facility = await _context.Facilities.FindAsync(id);
             if(facility == null)
+                return NotFound();
+
+            if(!await CanAccessAsync(id))
                 return NotFound();
 
             var linkedUsersCount = await _context.Users.CountAsync(u => u.FacilityId == id);

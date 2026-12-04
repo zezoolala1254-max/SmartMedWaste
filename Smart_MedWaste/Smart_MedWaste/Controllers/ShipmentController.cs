@@ -19,21 +19,31 @@ namespace Smart_MedWaste.Controllers
         [Authorize(Roles = "Admin,Facility,Station,Carrier")]
         public async Task<IActionResult> Index()
         {
-            var shipments = await _context.Shipments.OrderByDescending(c => c.Id).ToListAsync();
+            var user = await _userManager.GetUserAsync(User);
+            if(user == null)
+                return Challenge();
+
+            var shipments = await ScopeShipments(_context.Shipments, user, GetPrimaryRole())
+                .OrderByDescending(c => c.Id)
+                .ToListAsync();
             return View(shipments);
         }
 
         [Authorize(Roles = "Admin,Facility,Station,Carrier")]
         public async Task<IActionResult> Details(int id)
         {
-            var shipment = await _context.Shipments
+            var user = await _userManager.GetUserAsync(User);
+            if(user == null)
+                return Challenge();
+
+            var shipment = await ScopeShipments(_context.Shipments, user, GetPrimaryRole())
                 .Include(s => s.Facility)
                 .Include(s => s.Carrier)
                 .Include(s => s.Station)
                 .Include(s => s.ProcessingRecord)
                 .Include(s => s.TrackingLogs)
                 .FirstOrDefaultAsync(s => s.Id == id);
-            if (shipment == null)
+            if(shipment == null)
                 return NotFound();
 
             ViewBag.QrCodeBase64 = GenerateShipmentQrBase64(shipment);
@@ -57,15 +67,15 @@ namespace Smart_MedWaste.Controllers
         public async Task<IActionResult> Create(Shipment shipment)
         {
             var user = await _userManager.GetUserAsync(User);
-            if (user == null)
+            if(user == null)
                 return Challenge();
 
             string role = GetPrimaryRole();
-            if (user.FacilityId.HasValue)
+            if(user.FacilityId.HasValue)
             {
                 shipment.FacilityId = user.FacilityId.Value;
             }
-            else if (role == "Facility")
+            else if(role == "Facility")
             {
                 ModelState.AddModelError(string.Empty, "Your account is not linked to a Facility.");
             }
@@ -73,7 +83,7 @@ namespace Smart_MedWaste.Controllers
             shipment.Status = ShipmentStatus.Registered;
             shipment.CreateAt = DateTime.UtcNow;
 
-            if (!ModelState.IsValid)
+            if(!ModelState.IsValid)
                 return View(shipment);
 
             _context.Shipments.Add(shipment);
@@ -107,15 +117,15 @@ namespace Smart_MedWaste.Controllers
             bool isEmergencyOverride = false)
         {
             var user = await _userManager.GetUserAsync(User);
-            if (user == null)
+            if(user == null)
             {
                 return Challenge();
             }
 
-            var shipment = await _context.Shipments
+            var shipment = await ScopeShipments(_context.Shipments, user, GetPrimaryRole())
                 .Include(s => s.ProcessingRecord)
                 .FirstOrDefaultAsync(s => s.Id == id);
-            if (shipment == null)
+            if(shipment == null)
             {
                 return NotFound();
             }
@@ -123,7 +133,7 @@ namespace Smart_MedWaste.Controllers
             string role = GetPrimaryRole();
             bool effectiveOverride = role == "Admin" && isEmergencyOverride;
 
-            if (!ShipmentStatusPolicy.CanTransition(shipment.Status, newStatus, role, effectiveOverride))
+            if(!ShipmentStatusPolicy.CanTransition(shipment.Status, newStatus, role, effectiveOverride))
             {
                 TempData["ErrorMessage"] = $"Cannot transition shipment from {shipment.Status} to {newStatus} with role {role}.";
                 return RedirectToAction(nameof(Details), new { id });
@@ -131,7 +141,7 @@ namespace Smart_MedWaste.Controllers
 
             shipment.Status = newStatus;
 
-            if (user.CarrierId.HasValue && (!shipment.CarrierId.HasValue || role == "Carrier"))
+            if(user.CarrierId.HasValue && (!shipment.CarrierId.HasValue || role == "Carrier"))
             {
                 shipment.CarrierId = user.CarrierId.Value;
             }
@@ -140,19 +150,19 @@ namespace Smart_MedWaste.Controllers
                 ? $"Status updated to {newStatus}."
                 : notes.Trim();
 
-            if (effectiveOverride)
+            if(effectiveOverride)
             {
                 logNotes = $"[EMERGENCY OVERRIDE] {logNotes}";
             }
 
-            if (newStatus == ShipmentStatus.Processed)
+            if(newStatus == ShipmentStatus.Processed)
             {
-                if (user.StationId.HasValue)
+                if(user.StationId.HasValue)
                 {
                     shipment.StationId = user.StationId.Value;
                 }
 
-                if (shipment.ProcessingRecord == null)
+                if(shipment.ProcessingRecord == null)
                 {
                     var processingRecord = new ProcessingRecord
                     {
@@ -189,13 +199,13 @@ namespace Smart_MedWaste.Controllers
 
         private string GetPrimaryRole()
         {
-            if (User.IsInRole("Admin"))
+            if(User.IsInRole("Admin"))
                 return "Admin";
-            if (User.IsInRole("Station"))
+            if(User.IsInRole("Station"))
                 return "Station";
-            if (User.IsInRole("Carrier"))
+            if(User.IsInRole("Carrier"))
                 return "Carrier";
-            if (User.IsInRole("Facility"))
+            if(User.IsInRole("Facility"))
                 return "Facility";
             return string.Empty;
         }
@@ -203,6 +213,50 @@ namespace Smart_MedWaste.Controllers
         #endregion
 
         #region Helpers
+
+        // Limits which shipments a user may see or change.
+        // Admin: all. Facility: its own. Carrier: its own plus unassigned Registered ones (available for pickup).
+        // Station: its own plus unassigned Arrived ones (waiting for processing).
+        private static IQueryable<Shipment> ScopeShipments(
+            IQueryable<Shipment> query,
+            ApplicationUser user,
+            string role)
+        {
+            switch(role)
+            {
+                case "Admin":
+                    return query;
+
+                case "Facility":
+                    {
+                        if(!user.FacilityId.HasValue)
+                            return query.Where(s => false);
+                        var facilityId = user.FacilityId.Value;
+                        return query.Where(s => s.FacilityId == facilityId);
+                    }
+
+                case "Carrier":
+                    {
+                        if(!user.CarrierId.HasValue)
+                            return query.Where(s => false);
+                        var carrierId = user.CarrierId.Value;
+                        return query.Where(s => s.CarrierId == carrierId
+                            || (s.CarrierId == null && s.Status == ShipmentStatus.Registered));
+                    }
+
+                case "Station":
+                    {
+                        if(!user.StationId.HasValue)
+                            return query.Where(s => false);
+                        var stationId = user.StationId.Value;
+                        return query.Where(s => s.StationId == stationId
+                            || (s.StationId == null && s.Status == ShipmentStatus.Arrived));
+                    }
+
+                default:
+                    return query.Where(s => false);
+            }
+        }
 
         private string GenerateShipmentQrBase64(Shipment shipment)
         {
@@ -233,7 +287,7 @@ namespace Smart_MedWaste.Controllers
             if(user == null)
                 return Challenge();
 
-            var shipment = await _context.Shipments
+            var shipment = await ScopeShipments(_context.Shipments, user, GetPrimaryRole())
                 .FirstOrDefaultAsync(s => s.Id == id);
             if(shipment == null)
                 return NotFound();

@@ -130,6 +130,10 @@ public class AccountController(SignInManager<ApplicationUser> signInManager,
         if(user is null)
             return Challenge();
 
+        // The Admin assigns the organization when approving the user.
+        if(user.FacilityId is not null)
+            return RedirectToAction("Index", "Home");
+
         var facilities = await _context.Facilities
             .Select(f => new SelectListItem
             {
@@ -154,6 +158,10 @@ public class AccountController(SignInManager<ApplicationUser> signInManager,
         var user = await _signInManager.UserManager.GetUserAsync(User);
         if(user is null)
             return Challenge();
+
+        // The Admin assigns the organization when approving the user.
+        if(user.FacilityId is not null)
+            return RedirectToAction("Index", "Home");
 
         if(model.SelectedFacilityId == 0)
         {
@@ -202,6 +210,10 @@ public class AccountController(SignInManager<ApplicationUser> signInManager,
         if(user is null)
             return Challenge();
 
+        // The Admin assigns the organization when approving the user.
+        if(user.CarrierId is not null)
+            return RedirectToAction("Index", "Home");
+
         var carriers = await _context.Carrier
             .Select(c => new SelectListItem
             {
@@ -226,6 +238,10 @@ public class AccountController(SignInManager<ApplicationUser> signInManager,
         var user = await _signInManager.UserManager.GetUserAsync(User);
         if(user is null)
             return Challenge();
+
+        // The Admin assigns the organization when approving the user.
+        if(user.CarrierId is not null)
+            return RedirectToAction("Index", "Home");
 
         if(model.SelectedCarrierId == 0)
         {
@@ -273,6 +289,10 @@ public class AccountController(SignInManager<ApplicationUser> signInManager,
         var user = await _signInManager.UserManager.GetUserAsync(User);
         if(user is null)
             return Challenge();
+
+        // The Admin assigns the organization when approving the user.
+        if(user.StationId is not null)
+            return RedirectToAction("Index", "Home");
         var stations = await _context.Stations
             .Select(s => new SelectListItem
             {
@@ -295,6 +315,10 @@ public class AccountController(SignInManager<ApplicationUser> signInManager,
         var user = await _signInManager.UserManager.GetUserAsync(User);
         if(user is null)
             return Challenge();
+
+        // The Admin assigns the organization when approving the user.
+        if(user.StationId is not null)
+            return RedirectToAction("Index", "Home");
         if(model.SelectedStationId == 0)
         {
             ModelState.AddModelError(nameof(model.SelectedStationId), "Please select a station.");

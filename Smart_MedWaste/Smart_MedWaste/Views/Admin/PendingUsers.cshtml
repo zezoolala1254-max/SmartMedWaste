@@ -4,6 +4,9 @@
     ViewData["Title"] = "Pending Users";
     ViewData["PageTheme"] = "admin";
     var userRoles = ViewBag.UserRoles as IDictionary<string, string> ?? new Dictionary<string, string>();
+    var facilities = ViewBag.Facilities as IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? Enumerable.Empty<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
+    var carriers = ViewBag.Carriers as IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? Enumerable.Empty<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
+    var stations = ViewBag.Stations as IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? Enumerable.Empty<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
 }
 
 <div class="container py-3">
@@ -27,6 +30,11 @@
     @if(TempData["SuccessMessage"] != null)
     {
         <div class="alert alert-success rounded-3">@TempData["SuccessMessage"]</div>
+    }
+
+    @if(TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger rounded-3">@TempData["ErrorMessage"]</div>
     }
 
     <div class="shipment-panel">
@@ -61,6 +69,14 @@
                                 _ => "status-registered"
                             };
 
+                            var orgOptions = roleName switch
+                            {
+                                "Facility" => facilities,
+                                "Carrier" => carriers,
+                                "Station" => stations,
+                                _ => Enumerable.Empty<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>()
+                            };
+
                             <tr>
                                 <td class="fw-semibold">@user.Email</td>
                                 <td>
@@ -72,12 +88,19 @@
                                             <form asp-controller="Admin" asp-action="ApproveUser" method="post" class="m-0">
                                                 @Html.AntiForgeryToken()
                                                 <input type="hidden" name="id" value="@user.Id" />
+                                                <select name="organizationId" class="form-select form-select-sm mb-2" required>
+                                                    <option value="">Select @roleName...</option>
+                                                    @foreach(var org in orgOptions)
+                                                    {
+                                                        <option value="@org.Value">@org.Text</option>
+                                                    }
+                                                </select>
                                                 <button type="submit" class="btn btn-success btn-sm px-3 fw-semibold">
                                                     Approve Account
                                                 </button>
                                             </form>
                                             <div class="action-hint-text">
-                                                Activates this user account so they can sign in and use their assigned role.
+                                                Choose the organization this user belongs to, then approve. The user will only see that organization's data.
                                             </div>
                                         </div>
 

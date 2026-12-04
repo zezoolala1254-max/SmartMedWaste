@@ -1,9 +1,9 @@
-﻿@model Smart_MedWaste.Models.Shipment
+﻿@model Smart_MedWaste.Models.CreateShipmentViewModel
 
 @{
     ViewData["Title"] = "Create Shipment";
     ViewData["PageTheme"] = "create";
-    var shipmentProperties = typeof(Smart_MedWaste.Models.Shipment)
+    var shipmentProperties = typeof(Smart_MedWaste.Models.CreateShipmentViewModel)
         .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
         .Where(p => p.CanWrite &&
                     !string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase) &&
@@ -33,7 +33,7 @@
             <div class="shipment-panel">
                 <form asp-action="Create" method="post">
                     @Html.AntiForgeryToken()
-                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    <div asp-validation-summary="All" class="alert alert-danger py-2 mb-3"></div>
 
                     @foreach(var prop in shipmentProperties)
                     {
@@ -67,7 +67,7 @@
                                 {
                                     <input type="text" name="@prop.Name" id="field_@prop.Name" class="form-control auth-input" />
                                 }
-                                <span asp-validation-for="@prop.Name" class="text-danger small"></span>
+                                @Html.ValidationMessage(prop.Name, new { @class = "text-danger small d-block mt-1" })
                             }
                         </div>
                     }

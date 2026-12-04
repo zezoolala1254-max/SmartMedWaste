@@ -64,27 +64,31 @@ namespace Smart_MedWaste.Controllers
         [HttpPost]
         [Authorize(Roles = "Facility,Admin")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Shipment shipment)
+        public async Task<IActionResult> Create(CreateShipmentViewModel model)
         {
             var user = await _userManager.GetUserAsync(User);
             if(user == null)
                 return Challenge();
 
             string role = GetPrimaryRole();
-            if(user.FacilityId.HasValue)
-            {
-                shipment.FacilityId = user.FacilityId.Value;
-            }
-            else if(role == "Facility")
+            if(!user.FacilityId.HasValue && role == "Facility")
             {
                 ModelState.AddModelError(string.Empty, "Your account is not linked to a Facility.");
             }
 
-            shipment.Status = ShipmentStatus.Registered;
-            shipment.CreateAt = DateTime.UtcNow;
-
             if(!ModelState.IsValid)
-                return View(shipment);
+                return View(model);
+
+            // Only these fields come from the user. The rest is set by the server.
+            var shipment = new Shipment
+            {
+                WasteType = model.WasteType,
+                Weight = model.Weight,
+                Notes = model.Notes,
+                FacilityId = user.FacilityId,
+                Status = ShipmentStatus.Registered,
+                CreateAt = DateTime.UtcNow
+            };
 
             _context.Shipments.Add(shipment);
             await _context.SaveChangesAsync();
@@ -336,3 +340,4 @@ namespace Smart_MedWaste.Controllers
         #endregion
     }
 }
+

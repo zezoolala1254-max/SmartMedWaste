@@ -54,7 +54,7 @@ namespace Smart_MedWaste.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Name,LicensePlate,Address")] Carrier carrier)
+        public async Task<IActionResult> Create([Bind("Name,LicensePlate,Phone,Address")] Carrier carrier)
         {
             if(!ModelState.IsValid)
                 return View(carrier);
@@ -79,7 +79,7 @@ namespace Smart_MedWaste.Controllers
 
         [HttpPost, ActionName("Edit")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit([Bind("Id,Name,LicensePlate,Address")] Carrier carrier)
+        public async Task<IActionResult> Edit([Bind("Id,Name,LicensePlate,Phone,Address")] Carrier carrier)
         {
             if(!ModelState.IsValid)
                 return View(carrier);
@@ -94,6 +94,7 @@ namespace Smart_MedWaste.Controllers
             existingCarrier.Name = carrier.Name;
             existingCarrier.Address = carrier.Address;
             existingCarrier.LicensePlate = carrier.LicensePlate;
+            existingCarrier.Phone = carrier.Phone;
 
             _context.Carrier.Update(existingCarrier);
             await _context.SaveChangesAsync();
@@ -177,4 +178,5 @@ namespace Smart_MedWaste.Controllers
         }
     }
 }
+
 

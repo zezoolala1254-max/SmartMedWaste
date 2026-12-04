@@ -31,6 +31,12 @@
                         <span asp-validation-for="LicensePlate" class="text-danger small"></span>
                     </div>
 
+                    <div class="mb-3">
+                        <label asp-for="Phone" class="form-label fw-semibold"></label>
+                        <input asp-for="Phone" class="form-control auth-input" placeholder="e.g. 01012345678" />
+                        <span asp-validation-for="Phone" class="text-danger small"></span>
+                    </div>
+
                     <div class="mb-4">
                         <label asp-for="Address" class="form-label fw-semibold"></label>
                         <input asp-for="Address" class="form-control auth-input" placeholder="Enter carrier address or dispatch hub" />

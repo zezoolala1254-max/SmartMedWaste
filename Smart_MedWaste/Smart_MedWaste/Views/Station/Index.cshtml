@@ -35,42 +35,25 @@
         else
         {
             <div class="table-responsive">
-                <table class="table shipment-table align-middle mb-0">
+                <table class="table shipment-table align-middle mb-0" style="table-layout: fixed; min-width: 680px;">
                     <thead>
                         <tr>
-                            <th>Name</th>
-                            <th>Address</th>
-                            <th>Capacity</th>
-                            <th class="text-end">Actions</th>
+                            <th class="text-start" style="width: 30%;">Name</th>
+                            <th class="text-start" style="width: 32%;">Address</th>
+                            <th class="text-start" style="width: 18%;">Capacity</th>
+                            <th class="text-end" style="width: 20%;">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach(var item in Model)
                         {
                             <tr>
-                                <td class="fw-semibold">@item.Name</td>
-                                <td>@item.Address</td>
-                                <td><span class="status-pill status-registered">@item.Capacity</span></td>
-                                <td class="text-end">
-                                    <div class="d-inline-flex flex-wrap justify-content-end gap-2 text-start">
-                                        <div class="action-hint-box py-1 px-2" style="--accent-primary: #d97706;">
-                                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning fw-semibold px-3">
-                                                Edit
-                                            </a>
-                                            <div class="action-hint-text">
-                                                Updates station name, address, or capacity.
-                                            </div>
-                                        </div>
-
-                                        <div class="action-hint-box py-1 px-2" style="--accent-primary: #dc2626;">
-                                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger fw-semibold px-3">
-                                                Delete
-                                            </a>
-                                            <div class="action-hint-text">
-                                                Reviews station details before removing this record.
-                                            </div>
-                                        </div>
-                                    </div>
+                                <td class="text-start fw-semibold text-break">@item.Name</td>
+                                <td class="text-start text-break">@item.Address</td>
+                                <td class="text-start"><span class="status-pill status-registered">@item.Capacity</span></td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning fw-semibold px-3" title="Update station name, address, or capacity.">Edit</a>
+                                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger fw-semibold px-3 ms-1" title="Review station details before removing this record.">Delete</a>
                                 </td>
                             </tr>
                         }

@@ -10,7 +10,7 @@
         <div>
             <span class="select-entity-badge">Fleet &amp; Logistics</span>
             <h1 class="fw-bold mb-1">Carriers</h1>
-            <p class="text-muted mb-0">Manage registered waste transport carriers, license plates, and addresses.</p>
+            <p class="text-muted mb-0">Manage registered waste transport carriers, license plates, phone numbers, and addresses.</p>
         </div>
 
         <div class="action-hint-box" style="--accent-primary: #0369a1;">
@@ -35,42 +35,27 @@
         else
         {
             <div class="table-responsive">
-                <table class="table shipment-table align-middle mb-0">
+                <table class="table shipment-table align-middle mb-0" style="table-layout: fixed; min-width: 760px;">
                     <thead>
                         <tr>
-                            <th>Name</th>
-                            <th>License Plate</th>
-                            <th>Address</th>
-                            <th class="text-end">Actions</th>
+                            <th class="text-start" style="width: 22%;">Name</th>
+                            <th class="text-start" style="width: 16%;">License Plate</th>
+                            <th class="text-start" style="width: 16%;">Phone</th>
+                            <th class="text-start" style="width: 28%;">Address</th>
+                            <th class="text-end" style="width: 18%;">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach(var item in Model)
                         {
                             <tr>
-                                <td class="fw-semibold">@item.Name</td>
-                                <td><span class="status-pill status-registered">@item.LicensePlate</span></td>
-                                <td>@item.Address</td>
-                                <td class="text-end">
-                                    <div class="d-inline-flex flex-wrap justify-content-end gap-2 text-start">
-                                        <div class="action-hint-box py-1 px-2" style="--accent-primary: #d97706;">
-                                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning fw-semibold px-3">
-                                                Edit Carrier
-                                            </a>
-                                            <div class="action-hint-text">
-                                                Updates carrier name, license plate, or address details.
-                                            </div>
-                                        </div>
-
-                                        <div class="action-hint-box py-1 px-2" style="--accent-primary: #dc2626;">
-                                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger fw-semibold px-3">
-                                                Delete
-                                            </a>
-                                            <div class="action-hint-text">
-                                                Reviews carrier details before permanently removing this record.
-                                            </div>
-                                        </div>
-                                    </div>
+                                <td class="text-start fw-semibold text-break">@item.Name</td>
+                                <td class="text-start"><span class="status-pill status-registered">@item.LicensePlate</span></td>
+                                <td class="text-start text-break">@(string.IsNullOrWhiteSpace(item.Phone) ? "-" : item.Phone)</td>
+                                <td class="text-start text-break">@item.Address</td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning fw-semibold px-3" title="Update carrier name, license plate, phone, or address.">Edit</a>
+                                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger fw-semibold px-3 ms-1" title="Review carrier details before removing this record.">Delete</a>
                                 </td>
                             </tr>
                         }

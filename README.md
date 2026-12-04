@@ -4,6 +4,12 @@ A web application for tracking medical waste shipments from the healthcare facil
 
 It started as a university research project (analysis and design). This repository is my own implementation of it.
 
+## Live demo
+
+https://smartmedwaste.runasp.net
+
+Hosted on a free tier (MonsterASP.NET free plan, SQL Server database), so the first load after a quiet period can be slow. It is a demo with test data only, so please do not enter real or personal information. Accounts are created through the registration page and need Admin approval before they can sign in, so I do not publish a shared login. Contact me if you would like a demo account.
+
 ## Features
 
 - **Role-based accounts:** Admin, Facility, Carrier and Station, built on ASP.NET Core Identity with cookie authentication.
@@ -16,6 +22,9 @@ It started as a university research project (analysis and design). This reposito
   - A shipment can be cancelled (with a required reason) by the roles allowed to do so, until it is processed.
   - An Admin can override transitions in an emergency. Overrides are marked in the log.
 - **Tracking timeline:** every status change is saved as a `TrackingLog` entry (status, who changed it, notes, time).
+- **Data isolation:** Facility, Carrier and Station users only see the shipments that belong to their own organization.
+- **Concurrency check and paging:** a stale page cannot overwrite a newer status change, and the shipment lists are paged per section.
+- **QR sign-in:** the login page shows a QR code. A phone that is already signed in scans it, taps Approve, and the computer is signed in. Codes are single-use and expire after 2 minutes.
 - **QR code** on each shipment's details page that links to that shipment (generated with QRCoder).
 
 Transition rules live in `ShipmentStatusPolicy`.
@@ -66,11 +75,13 @@ On startup the app creates the four roles and an admin account (`admin@smartmedw
 
 This is a learning project and not production-ready.
 
-- No automated tests yet.
+- Automated tests cover only the status transition policy (xUnit, `Smart_MedWaste.Tests`). Controllers and services have no tests yet.
 - No driver mobile app or GPS tracking. The QR code only links to the shipment page.
-- The processing record created at `Processed` uses default values for treatment method and temperature.
+- A pending QR sign-in code is kept in memory, so it is lost if the app restarts.
+- The free host can be slow after a period of inactivity.
 - No reports or dashboard yet.
 
 ## Author
 
 Ziad Salah. [GitHub](https://github.com/zezoolala1254-max)
+

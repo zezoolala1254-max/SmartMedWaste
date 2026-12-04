@@ -23,24 +23,43 @@ public static class DbInitializer
 
         var adminEmail = configuration["AdminSettings:Email"];
         var adminPassword = configuration["AdminSettings:Password"];
-        if(string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminPassword))
-            throw new InvalidOperationException("Admin email or password is not configured in appsettings.json.");
+        var logger = serviceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DbInitializer");
+
+        if(string.IsNullOrWhiteSpace(adminEmail))
+            throw new InvalidOperationException(
+                "AdminSettings:Email is not configured. Set it in appsettings.json.");
+
         var adminUser = await userManager.FindByEmailAsync(adminEmail);
-
-        if(adminUser == null && !string.IsNullOrWhiteSpace(adminPassword))
+        if(adminUser != null)
         {
-            adminUser = new ApplicationUser
-            {
-                UserName = adminEmail,
-                Email = adminEmail,
-                EmailConfirmed = true
-            };
-
-            var result = await userManager.CreateAsync(adminUser, adminPassword);
-            if(result.Succeeded)
-            {
+            // The admin already exists, so no password is needed to start the app.
+            if(!await userManager.IsInRoleAsync(adminUser, "Admin"))
                 await userManager.AddToRoleAsync(adminUser, "Admin");
-            }
+
+            return;
         }
+
+        if(string.IsNullOrWhiteSpace(adminPassword))
+            throw new InvalidOperationException(
+                "No admin account exists yet and AdminSettings:Password is not set. " +
+                "From the Smart_MedWaste project folder run: dotnet user-secrets set \"AdminSettings:Password\" \"<choose a password>\"");
+
+        adminUser = new ApplicationUser
+        {
+            UserName = adminEmail,
+            Email = adminEmail,
+            EmailConfirmed = true,
+            IsApproved = true
+        };
+
+        var result = await userManager.CreateAsync(adminUser, adminPassword);
+        if(!result.Succeeded)
+        {
+            var errors = string.Join("; ", result.Errors.Select(e => e.Description));
+            throw new InvalidOperationException($"Could not create the admin account: {errors}");
+        }
+
+        await userManager.AddToRoleAsync(adminUser, "Admin");
+        logger.LogInformation("Admin account {Email} was created.", adminEmail);
     }
 }

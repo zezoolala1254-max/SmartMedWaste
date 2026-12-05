@@ -14,7 +14,8 @@ namespace Smart_MedWaste.Models
         [Range(typeof(decimal), "0.01", "100000", ErrorMessage = "Weight must be a number greater than 0.")]
         public decimal? Weight { get; set; }
 
-        // Notes are optional: the tracking log already records who changed what and when.
-        public string Notes { get; set; } = string.Empty;
+        // Notes are optional. The '?' matters: a non-nullable string gets an implicit
+        // [Required] from ASP.NET Core, which blocks saving when the box is empty.
+        public string? Notes { get; set; }
     }
 }

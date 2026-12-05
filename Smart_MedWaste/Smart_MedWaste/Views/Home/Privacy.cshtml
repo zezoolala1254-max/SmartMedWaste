@@ -1,6 +1,65 @@
 ﻿@{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Privacy and data";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="container py-4">
+    <div class="page-hero mb-4">
+        <h2 class="fw-bold mb-2">Privacy and data</h2>
+        <p class="text-muted mb-0">
+            What this system stores, who can see it, and how to ask for it to be removed.
+        </p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="shipment-panel mb-4">
+                <h5 class="fw-bold mb-3">What the system stores</h5>
+                <ul class="mb-0">
+                    <li><strong>Account details:</strong> your name and email, your role, the organisation your account is linked to, and whether an Admin has approved the account. Passwords are stored as one-way hashes by ASP.NET Core Identity, never as plain text.</li>
+                    <li><strong>Shipment records:</strong> waste type, weight, notes, current status, the facility that registered the shipment, the carrier and station once they are assigned, and the times of each change.</li>
+                    <li><strong>Tracking history:</strong> one entry for every status change, with who made it, when, and the note that was added.</li>
+                    <li><strong>Processing records:</strong> treatment method, temperature, processing notes and the time the shipment was processed.</li>
+                    <li>The system does not store payment details, uploaded documents, patient records or location data.</li>
+                </ul>
+            </div>
+
+            <div class="shipment-panel mb-4">
+                <h5 class="fw-bold mb-3">Who can see what</h5>
+                <ul class="mb-0">
+                    <li><strong>Admin:</strong> every record in this deployment.</li>
+                    <li><strong>Facility:</strong> only the shipments it registered.</li>
+                    <li><strong>Carrier:</strong> the shipments assigned to it, plus unassigned shipments that are still Registered and available for pickup.</li>
+                    <li><strong>Station:</strong> the shipments assigned to it, plus unassigned shipments that have Arrived and are waiting for processing.</li>
+                    <li>A shipment that belongs to another organisation does not open for your account. The system answers as if the page does not exist.</li>
+                    <li>New accounts cannot sign in until an Admin approves them.</li>
+                </ul>
+            </div>
+
+            <div class="shipment-panel mb-4">
+                <h5 class="fw-bold mb-3">What is not kept in the code</h5>
+                <ul class="mb-0">
+                    <li>The admin password and the database connection string are configuration on the server, not values in the source code.</li>
+                    <li>The source code is public, and it contains no passwords or connection strings.</li>
+                </ul>
+            </div>
+
+            <div class="shipment-panel mb-4">
+                <h5 class="fw-bold mb-3">About this deployment</h5>
+                <p class="mb-0">
+                    This is a study and portfolio deployment running on free hosting. Use test data only. Do not enter real patient data or real medical records.
+                </p>
+            </div>
+
+            <div class="shipment-panel mb-4">
+                <h5 class="fw-bold mb-3">Your data and removal</h5>
+                <ul class="mb-0">
+                    <li>To ask what is stored about you, or to have your account and its records deleted, contact the administrator who gave you access.</li>
+                    <li>You can also open an issue on the project page: <a href="https://github.com/zezoolala1254-max/SmartMedWaste" target="_blank" rel="noopener">github.com/zezoolala1254-max/SmartMedWaste</a>.</li>
+                    <li>An Admin deletes accounts. An organisation that still has shipments cannot be deleted, so its history stays consistent.</li>
+                </ul>
+            </div>
+
+            <p class="text-muted small mb-0">Last updated: 5 December 2026.</p>
+        </div>
+    </div>
+</div>

@@ -57,7 +57,7 @@
         }
 
         var last = logs[0];
-        var text = $"Last update: {last.Status} by {ShortActor(last.ChangedBy)} on {last.ChangedAt:yyyy-MM-dd HH:mm} UTC.";
+        var text = $"Last update: {last.Status.ToDisplayName()} by {ShortActor(last.ChangedBy)} on {last.ChangedAt:yyyy-MM-dd HH:mm} UTC.";
         if(!string.IsNullOrWhiteSpace(last.Notes))
         {
             var n = last.Notes.Trim();
@@ -65,6 +65,10 @@
         }
         return text;
     }
+
+    // الاسم بدل الـ ID، ولو الشحنة لسه مش مربوطة بكيان بنعرض الـ ID لو موجود
+    string PartyName(string? name, int? id) =>
+        !string.IsNullOrWhiteSpace(name) ? name : (id.HasValue ? $"#{id}" : "-");
 }
 
 <style>
@@ -151,9 +155,11 @@
                                 <tr>
                                     <th>#ID</th>
                                     <th>Status</th>
-                                    <th>Facility ID</th>
-                                    <th>Carrier ID</th>
-                                    <th>Station ID</th>
+                                    <th>Waste Type</th>
+                                    <th>Weight (kg)</th>
+                                    <th>Facility</th>
+                                    <th>Carrier</th>
+                                    <th>Station</th>
                                     <th>Created At (UTC)</th>
                                     <th class="text-end">Action</th>
                                 </tr>
@@ -175,11 +181,13 @@
                                     <tr class="ship-row">
                                         <td class="fw-semibold">#@item.Id</td>
                                         <td>
-                                            <span class="status-pill @statusClass">@item.Status</span>
+                                            <span class="status-pill @statusClass">@item.Status.ToDisplayName()</span>
                                         </td>
-                                        <td>@(item.FacilityId?.ToString() ?? "-")</td>
-                                        <td>@(item.CarrierId?.ToString() ?? "-")</td>
-                                        <td>@(item.StationId?.ToString() ?? "-")</td>
+                                        <td>@(string.IsNullOrWhiteSpace(item.WasteType) ? "-" : item.WasteType)</td>
+                                        <td>@item.Weight.ToString("0.##")</td>
+                                        <td>@PartyName(item.Facility?.Name, item.FacilityId)</td>
+                                        <td>@PartyName(item.Carrier?.Name, item.CarrierId)</td>
+                                        <td>@PartyName(item.Station?.Name, item.StationId)</td>
                                         <td class="text-muted small">@item.CreateAt.ToString("yyyy-MM-dd HH:mm")</td>
                                         <td class="text-end">
                                             <div class="d-inline-block text-start action-hint-box py-1 px-2" style="--accent-primary: #4f46e5;">
@@ -193,7 +201,7 @@
                                         </td>
                                     </tr>
                                     <tr class="ship-detail-row">
-                                        <td colspan="7">@HoverNote(item)</td>
+                                        <td colspan="9">@HoverNote(item)</td>
                                     </tr>
                                 }
                             </tbody>
@@ -221,4 +229,3 @@
         }
     </div>
 </div>
-

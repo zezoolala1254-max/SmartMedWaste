@@ -9,10 +9,12 @@ namespace Smart_MedWaste.Models
         [Required(ErrorMessage = "Waste type is required.")]
         public string WasteType { get; set; } = string.Empty;
 
-        [Range(typeof(decimal), "0.01", "100000", ErrorMessage = "Weight must be greater than 0.")]
-        public decimal Weight { get; set; }
+        // Nullable so an empty box gives "Weight is required." instead of a raw conversion error.
+        [Required(ErrorMessage = "Weight is required.")]
+        [Range(typeof(decimal), "0.01", "100000", ErrorMessage = "Weight must be a number greater than 0.")]
+        public decimal? Weight { get; set; }
 
-        [Required(ErrorMessage = "Notes are required.")]
+        // Notes are optional: the tracking log already records who changed what and when.
         public string Notes { get; set; } = string.Empty;
     }
 }

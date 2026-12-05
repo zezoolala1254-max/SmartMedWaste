@@ -45,6 +45,10 @@ namespace Smart_MedWaste
                 app.UseHsts();
             }
 
+            // 404 and other status-code pages render the site's own Error view
+            // instead of the browser's blank default page.
+            app.UseStatusCodePagesWithReExecute("/Home/Error");
+
             app.UseHttpsRedirection();
             app.UseRouting();
 

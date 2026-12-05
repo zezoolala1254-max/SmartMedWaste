@@ -10,6 +10,23 @@
     var canUpdateStatus = User.IsInRole("Admin") || User.IsInRole("Carrier") || User.IsInRole("Station");
     var canCancelShipment = ViewBag.CanCancel is true;
 
+    // نفس ترتيب الأدوار اللي في ShipmentController.GetPrimaryRole
+    var role = User.IsInRole("Admin") ? "Admin"
+        : User.IsInRole("Station") ? "Station"
+        : User.IsInRole("Carrier") ? "Carrier"
+        : User.IsInRole("Facility") ? "Facility"
+        : string.Empty;
+
+    // الحالات اللي الدور ده يقدر يحطها فعلاً من الحالة الحالية.
+    // Admin بيشوف الكل عشان الـ Emergency Override.
+    // Cancelled مستثناة: ليها فورم الإلغاء تحت لأنها محتاجة سبب.
+    var targetStatuses = Enum.GetValues<ShipmentStatus>()
+        .Where(st => st != ShipmentStatus.Cancelled && st != Model.Status)
+        .Where(st => isAdmin || ShipmentStatusPolicy.CanTransition(Model.Status, st, role))
+        .ToList();
+
+    var showStatusForm = canUpdateStatus && targetStatuses.Count > 0 && (!isCancelled || isAdmin);
+
     var statusClass = Model.Status switch
     {
         ShipmentStatus.Registered => "status-registered",
@@ -20,6 +37,10 @@
         ShipmentStatus.Cancelled => "status-cancelled",
         _ => "status-registered"
     };
+
+    // الاسم بدل الـ ID، ولو الشحنة لسه مش مربوطة بكيان بنعرض الـ ID لو موجود
+    string PartyName(string? name, int? id) =>
+        !string.IsNullOrWhiteSpace(name) ? name : (id.HasValue ? $"#{id}" : "-");
 }
 
 <div class="container py-3">
@@ -27,7 +48,7 @@
         <div>
             <div class="d-flex align-items-center gap-2 mb-1">
                 <h2 class="fw-bold mb-0">Shipment #@Model.Id</h2>
-                <span class="status-pill @statusClass">@Model.Status</span>
+                <span class="status-pill @statusClass">@Model.Status.ToDisplayName()</span>
             </div>
             <p class="text-muted mb-0">Full lifecycle view, tracking history, processing record, and role actions.</p>
         </div>
@@ -69,7 +90,7 @@
                     <div class="col-sm-6">
                         <div class="info-box">
                             <div class="info-label">Current Status</div>
-                            <div class="info-value">@Model.Status</div>
+                            <div class="info-value">@Model.Status.ToDisplayName()</div>
                         </div>
                     </div>
                     <div class="col-sm-6">
@@ -78,24 +99,41 @@
                             <div class="info-value">@Model.CreateAt.ToString("yyyy-MM-dd HH:mm")</div>
                         </div>
                     </div>
-                    <div class="col-sm-4">
+                    <div class="col-sm-6">
                         <div class="info-box">
-                            <div class="info-label">Facility ID</div>
-                            <div class="info-value">@(Model.FacilityId?.ToString() ?? "-")</div>
+                            <div class="info-label">Waste Type</div>
+                            <div class="info-value">@(string.IsNullOrWhiteSpace(Model.WasteType) ? "-" : Model.WasteType)</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="info-box">
+                            <div class="info-label">Weight (kg)</div>
+                            <div class="info-value">@Model.Weight.ToString("0.##")</div>
                         </div>
                     </div>
                     <div class="col-sm-4">
                         <div class="info-box">
-                            <div class="info-label">Carrier ID</div>
-                            <div class="info-value">@(Model.CarrierId?.ToString() ?? "-")</div>
+                            <div class="info-label">Facility</div>
+                            <div class="info-value">@PartyName(Model.Facility?.Name, Model.FacilityId)</div>
                         </div>
                     </div>
                     <div class="col-sm-4">
                         <div class="info-box">
-                            <div class="info-label">Station ID</div>
-                            <div class="info-value">@(Model.StationId?.ToString() ?? "-")</div>
+                            <div class="info-label">Carrier</div>
+                            <div class="info-value">@PartyName(Model.Carrier?.Name, Model.CarrierId)</div>
                         </div>
                     </div>
+                    <div class="col-sm-4">
+                        <div class="info-box">
+                            <div class="info-label">Station</div>
+                            <div class="info-value">@PartyName(Model.Station?.Name, Model.StationId)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-box mb-2">
+                    <div class="info-label">Shipment Notes</div>
+                    <div class="info-value">@(string.IsNullOrWhiteSpace(Model.Notes) ? "-" : Model.Notes)</div>
                 </div>
 
                 @if(!string.IsNullOrWhiteSpace(qrBase64))
@@ -133,19 +171,12 @@
 
         <!-- العمود الأيمن: تحديث الحالة والإلغاء + سجل التتبع -->
         <div class="col-lg-6">
-            @if(canUpdateStatus)
+            @if(showStatusForm)
             {
                 <div class="shipment-panel mb-4">
                     <h5 class="fw-bold mb-2">Update Shipment Status</h5>
                     <p class="text-muted small mb-3">
-                        @if(isCancelled && !isAdmin)
-                        {
-                            <span>This shipment is cancelled. Non-admin roles cannot change its status again.</span>
-                        }
-                        else
-                        {
-                            <span>Choose the target stage allowed by your role and add optional notes.</span>
-                        }
+                        <span>Choose the target stage allowed by your role and add optional notes.</span>
                     </p>
 
                     <form asp-action="UpdateStatus" method="post">
@@ -155,17 +186,17 @@
 
                         <div class="mb-3">
                             <label for="newStatus" class="form-label fw-semibold">Target Status</label>
-                            <select id="newStatus" name="newStatus" class="form-select auth-input" @(isCancelled && !isAdmin ? "disabled" : null)>
-                                @foreach(ShipmentStatus st in Enum.GetValues(typeof(ShipmentStatus)))
+                            <select id="newStatus" name="newStatus" class="form-select auth-input">
+                                @foreach(var st in targetStatuses)
                                 {
-                                    <option value="@st" selected="@(st == Model.Status)">@st</option>
+                                    <option value="@st">@st.ToDisplayName()</option>
                                 }
                             </select>
                         </div>
 
                         <div class="mb-3">
                             <label for="notes" class="form-label fw-semibold">Notes</label>
-                            <input id="notes" type="text" name="notes" class="form-control auth-input" placeholder="Optional handover or processing notes" @(isCancelled && !isAdmin ? "disabled" : null) />
+                            <input id="notes" type="text" name="notes" class="form-control auth-input" placeholder="Optional handover or processing notes" />
                         </div>
 
                         <div id="processingFields" class="mb-3" style="display:none;">
@@ -198,7 +229,7 @@
                         }
 
                         <div class="action-hint-box" style="--accent-primary: #4f46e5;">
-                            <button type="submit" class="btn btn-accent w-100 py-2 fw-semibold" @(isCancelled && !isAdmin ? "disabled" : null)>
+                            <button type="submit" class="btn btn-accent w-100 py-2 fw-semibold">
                                 Confirm &amp; Update Status
                             </button>
                             <div class="action-hint-text">
@@ -221,6 +252,22 @@
                                             toggle();
                                         })();
                     </script>
+                </div>
+            }
+            else if(canUpdateStatus)
+            {
+                <div class="shipment-panel mb-4">
+                    <h5 class="fw-bold mb-2">Update Shipment Status</h5>
+                    <p class="text-muted small mb-0">
+                        @if(isCancelled)
+                        {
+                            <span>This shipment is cancelled. Its status can no longer be changed.</span>
+                        }
+                        else
+                        {
+                            <span>This shipment is @Model.Status.ToDisplayName(). No further status change is available for your role at this stage.</span>
+                        }
+                    </p>
                 </div>
             }
 
@@ -269,7 +316,7 @@
                     {
                         <div class="timeline-item">
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
-                                <span class="fw-semibold">@log.Status</span>
+                                <span class="fw-semibold">@log.Status.ToDisplayName()</span>
                                 <span class="text-muted small">@log.ChangedAt.ToString("yyyy-MM-dd HH:mm") UTC</span>
                             </div>
                             <div class="small text-muted mb-1">By: @log.ChangedBy</div>
@@ -284,4 +331,3 @@
         </div>
     </div>
 </div>
-

@@ -3,21 +3,6 @@
 @{
     ViewData["Title"] = "Create Shipment";
     ViewData["PageTheme"] = "create";
-    var shipmentProperties = typeof(Smart_MedWaste.Models.CreateShipmentViewModel)
-        .GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
-        .Where(p => p.CanWrite &&
-                    !string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(p.Name, "Status", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(p.Name, "CreateAt", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(p.Name, "FacilityId", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(p.Name, "CarrierId", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(p.Name, "StationId", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(p.Name, "Facility", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(p.Name, "Carrier", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(p.Name, "Station", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(p.Name, "ProcessingRecord", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(p.Name, "TrackingLogs", StringComparison.OrdinalIgnoreCase))
-        .ToList();
 }
 
 <div class="container py-3">
@@ -33,44 +18,25 @@
             <div class="shipment-panel">
                 <form asp-action="Create" method="post">
                     @Html.AntiForgeryToken()
-                    <div asp-validation-summary="All" class="alert alert-danger py-2 mb-3"></div>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 mb-3"></div>
 
-                    @foreach(var prop in shipmentProperties)
-                    {
-                        var propType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
-                        var isNumeric = propType == typeof(int) || propType == typeof(long) ||
-                                        propType == typeof(decimal) || propType == typeof(double) ||
-                                        propType == typeof(float);
-                        var isBool = propType == typeof(bool);
-                        var isDate = propType == typeof(DateTime) || propType == typeof(DateOnly);
+                    <div class="mb-3">
+                        <label asp-for="WasteType" class="form-label fw-semibold">Waste Type</label>
+                        <input asp-for="WasteType" class="form-control auth-input" placeholder="e.g. Sharps, Infectious waste" />
+                        <span asp-validation-for="WasteType" class="text-danger small d-block mt-1"></span>
+                    </div>
 
-                        <div class="mb-3">
-                            @if(isBool)
-                            {
-                                <div class="form-check">
-                                    <input type="checkbox" name="@prop.Name" value="true" class="form-check-input" id="field_@prop.Name" />
-                                    <label class="form-check-label fw-semibold" for="field_@prop.Name">@prop.Name</label>
-                                </div>
-                            }
-                            else
-                            {
-                                <label class="form-label fw-semibold" for="field_@prop.Name">@prop.Name</label>
-                                @if(isNumeric)
-                                {
-                                    <input type="number" step="any" name="@prop.Name" id="field_@prop.Name" class="form-control auth-input" />
-                                }
-                                else if(isDate)
-                                {
-                                    <input type="date" name="@prop.Name" id="field_@prop.Name" class="form-control auth-input" />
-                                }
-                                else
-                                {
-                                    <input type="text" name="@prop.Name" id="field_@prop.Name" class="form-control auth-input" />
-                                }
-                                @Html.ValidationMessage(prop.Name, new { @class = "text-danger small d-block mt-1" })
-                            }
-                        </div>
-                    }
+                    <div class="mb-3">
+                        <label asp-for="Weight" class="form-label fw-semibold">Weight (kg)</label>
+                        <input asp-for="Weight" type="number" step="any" class="form-control auth-input" placeholder="e.g. 12.5" />
+                        <span asp-validation-for="Weight" class="text-danger small d-block mt-1"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Notes" class="form-label fw-semibold">Notes (optional)</label>
+                        <input asp-for="Notes" class="form-control auth-input" placeholder="Anything the carrier or the station should know" />
+                        <div class="form-text">Optional. Leave it empty if there is nothing to add.</div>
+                    </div>
 
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4">
                         <div class="action-hint-box flex-grow-1" style="--accent-primary: #059669;">

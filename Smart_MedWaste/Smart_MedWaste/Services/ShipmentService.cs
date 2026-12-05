@@ -87,6 +87,9 @@ namespace Smart_MedWaste.Services
 
             var items = await query
                 .Include(s => s.TrackingLogs)
+                .Include(s => s.Facility)
+                .Include(s => s.Carrier)
+                .Include(s => s.Station)
                 .OrderByDescending(s => s.Id)
                 .Skip((page - 1) * PageSize)
                 .Take(PageSize)
@@ -120,8 +123,8 @@ namespace Smart_MedWaste.Services
             var shipment = new Shipment
             {
                 WasteType = model.WasteType,
-                Weight = model.Weight,
-                Notes = model.Notes,
+                Weight = model.Weight!.Value,
+                Notes = model.Notes ?? string.Empty,
                 FacilityId = user.FacilityId,
                 Status = ShipmentStatus.Registered,
                 CreateAt = DateTime.UtcNow

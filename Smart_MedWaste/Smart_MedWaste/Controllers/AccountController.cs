@@ -16,11 +16,12 @@ public class AccountController(SignInManager<ApplicationUser> signInManager,
     private readonly SignInManager<ApplicationUser> _signInManager = signInManager;
     private readonly ApplicationDbContext _context = context;
     private readonly IQrLoginService _qrLogin = qrLogin;
+    // The roles a visitor may ask for at registration. Admin is never self-assigned.
     private static readonly List<string> AllowedRegistrationRoles =
     [
-        "Facility",
-        "Carrier",
-        "Station"
+        AppRoles.Facility,
+        AppRoles.Carrier,
+        AppRoles.Station
     ];
     [HttpGet]
     public IActionResult Login(string? returnUrl = null)

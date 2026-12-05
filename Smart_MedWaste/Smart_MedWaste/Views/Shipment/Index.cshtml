@@ -97,7 +97,7 @@
             <p class="text-muted mb-0">Track shipment stages, inspect logs, and open full shipment details.</p>
         </div>
 
-        @if(User.IsInRole("Facility") || User.IsInRole("Admin"))
+        @if(User.IsInRole(AppRoles.Facility) || User.IsInRole(AppRoles.Admin))
         {
             <div class="action-hint-box" style="--accent-primary: #059669;">
                 <a asp-controller="Shipment" asp-action="Create" class="btn btn-success px-3 fw-semibold">
@@ -126,7 +126,7 @@
             <div class="text-center py-5">
                 <h5 class="fw-semibold mb-2">No shipments found yet</h5>
                 <p class="text-muted mb-3">Once shipments are registered, they will appear here with their live status.</p>
-                @if(User.IsInRole("Facility") || User.IsInRole("Admin"))
+                @if(User.IsInRole(AppRoles.Facility) || User.IsInRole(AppRoles.Admin))
                 {
                     <a asp-controller="Shipment" asp-action="Create" class="btn btn-accent px-4">
                         Create First Shipment

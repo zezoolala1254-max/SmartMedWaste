@@ -40,7 +40,7 @@
                                 <span class="nav-hint-bubble">Browse &amp; track all shipments</span>
                             </li>
 
-                            @if(User.IsInRole("Facility") || User.IsInRole("Admin"))
+                            @if(User.IsInRole(AppRoles.Facility) || User.IsInRole(AppRoles.Admin))
                             {
                                 <li class="nav-item nav-item-hinted">
                                     <a class="nav-link nav-chip nav-chip-accent" asp-area="" asp-controller="Shipment" asp-action="Create">+ New Shipment</a>
@@ -48,7 +48,7 @@
                                 </li>
                             }
 
-                            @if(User.IsInRole("Admin"))
+                            @if(User.IsInRole(AppRoles.Admin))
                             {
                                 <li class="nav-item nav-item-hinted">
                                     <a class="nav-link nav-chip" asp-area="" asp-controller="Admin" asp-action="PendingUsers">Pending Users</a>

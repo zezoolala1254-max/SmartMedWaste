@@ -15,12 +15,12 @@ namespace Smart_MedWaste.Controllers
             if(user is null)
                 return Challenge();
 
-            if(await _userManager.IsInRoleAsync(user, "Facility") && user.FacilityId is null)
+            if(await _userManager.IsInRoleAsync(user, AppRoles.Facility) && user.FacilityId is null)
                 return RedirectToAction("SelectFacility", "Account");
 
-            if(await _userManager.IsInRoleAsync(user, "Carrier") && user.CarrierId is null)
+            if(await _userManager.IsInRoleAsync(user, AppRoles.Carrier) && user.CarrierId is null)
                 return RedirectToAction("SelectCarrier", "Account");
-            if(await _userManager.IsInRoleAsync(user, "Station") && user.StationId is null)
+            if(await _userManager.IsInRoleAsync(user, AppRoles.Station) && user.StationId is null)
                 return RedirectToAction("SelectStation", "Account");
             return View();
         }

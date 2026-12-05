@@ -6,15 +6,15 @@
     ViewData["PageTheme"] = "details";
     var qrBase64 = ViewBag.QrCodeBase64 as string;
     var isCancelled = Model.Status == ShipmentStatus.Cancelled;
-    var isAdmin = User.IsInRole("Admin");
-    var canUpdateStatus = User.IsInRole("Admin") || User.IsInRole("Carrier") || User.IsInRole("Station");
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var canUpdateStatus = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Carrier) || User.IsInRole(AppRoles.Station);
     var canCancelShipment = ViewBag.CanCancel is true;
 
     // نفس ترتيب الأدوار اللي في ShipmentController.GetPrimaryRole
-    var role = User.IsInRole("Admin") ? "Admin"
-        : User.IsInRole("Station") ? "Station"
-        : User.IsInRole("Carrier") ? "Carrier"
-        : User.IsInRole("Facility") ? "Facility"
+    var role = User.IsInRole(AppRoles.Admin) ? AppRoles.Admin
+        : User.IsInRole(AppRoles.Station) ? AppRoles.Station
+        : User.IsInRole(AppRoles.Carrier) ? AppRoles.Carrier
+        : User.IsInRole(AppRoles.Facility) ? AppRoles.Facility
         : string.Empty;
 
     // الحالات اللي الدور ده يقدر يحطها فعلاً من الحالة الحالية.

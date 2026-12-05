@@ -11,7 +11,7 @@ public static class DbInitializer
         var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var configuration = serviceProvider.GetRequiredService<IConfiguration>();
 
-        string[] roles = ["Admin", "Facility", "Carrier", "Station"];
+        string[] roles = [.. AppRoles.All];
 
         foreach(var role in roles)
         {
@@ -33,8 +33,8 @@ public static class DbInitializer
         if(adminUser != null)
         {
             // The admin already exists, so no password is needed to start the app.
-            if(!await userManager.IsInRoleAsync(adminUser, "Admin"))
-                await userManager.AddToRoleAsync(adminUser, "Admin");
+            if(!await userManager.IsInRoleAsync(adminUser, AppRoles.Admin))
+                await userManager.AddToRoleAsync(adminUser, AppRoles.Admin);
 
             return;
         }
@@ -59,7 +59,7 @@ public static class DbInitializer
             throw new InvalidOperationException($"Could not create the admin account: {errors}");
         }
 
-        await userManager.AddToRoleAsync(adminUser, "Admin");
+        await userManager.AddToRoleAsync(adminUser, AppRoles.Admin);
         logger.LogInformation("Admin account {Email} was created.", adminEmail);
     }
 }

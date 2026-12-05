@@ -37,7 +37,7 @@
                 </div>
             </div>
 
-            @if(User.IsInRole("Facility") || User.IsInRole("Admin"))
+            @if(User.IsInRole(AppRoles.Facility) || User.IsInRole(AppRoles.Admin))
             {
                 <div class="col-md-4">
                     <div class="card h-100 text-center p-3">
@@ -55,7 +55,7 @@
                 </div>
             }
 
-            @if(User.IsInRole("Admin"))
+            @if(User.IsInRole(AppRoles.Admin))
             {
                 <div class="col-md-4">
                     <div class="card h-100 text-center p-3">

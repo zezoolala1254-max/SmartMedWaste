@@ -8,7 +8,7 @@ using Smart_MedWaste.Models;
 
 namespace Smart_MedWaste.Controllers
 {
-    [Authorize(Roles = "Admin,Station")]
+    [Authorize(Roles = AppRoles.AdminOrStation)]
     public class StationController(ApplicationDbContext context) : Controller
     {
         private readonly ApplicationDbContext _context = context;
@@ -24,7 +24,7 @@ namespace Smart_MedWaste.Controllers
 
         private async Task<bool> CanAccessAsync(int id)
         {
-            if(User.IsInRole("Admin"))
+            if(User.IsInRole(AppRoles.Admin))
                 return true;
 
             var myId = await GetMyOrganizationIdAsync();
@@ -35,7 +35,7 @@ namespace Smart_MedWaste.Controllers
         public async Task<IActionResult> Index()
         {
             var query = _context.Stations.AsQueryable();
-            if(!User.IsInRole("Admin"))
+            if(!User.IsInRole(AppRoles.Admin))
             {
                 var myId = await GetMyOrganizationIdAsync();
                 query = query.Where(x => x.Id == myId);

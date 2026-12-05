@@ -8,7 +8,7 @@ using Smart_MedWaste.Models;
 
 namespace Smart_MedWaste.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = AppRoles.Admin)]
 public class AdminController(UserManager<ApplicationUser> userManager,
     ApplicationDbContext context) : Controller
 {
@@ -65,7 +65,7 @@ public class AdminController(UserManager<ApplicationUser> userManager,
             return RedirectToAction(nameof(PendingUsers));
         }
 
-        if(roles.Contains("Facility"))
+        if(roles.Contains(AppRoles.Facility))
         {
             if(!await _context.Facilities.AnyAsync(f => f.Id == organizationId))
             {
@@ -74,7 +74,7 @@ public class AdminController(UserManager<ApplicationUser> userManager,
             }
             user.FacilityId = organizationId;
         }
-        else if(roles.Contains("Carrier"))
+        else if(roles.Contains(AppRoles.Carrier))
         {
             if(!await _context.Carrier.AnyAsync(c => c.Id == organizationId))
             {
@@ -83,7 +83,7 @@ public class AdminController(UserManager<ApplicationUser> userManager,
             }
             user.CarrierId = organizationId;
         }
-        else if(roles.Contains("Station"))
+        else if(roles.Contains(AppRoles.Station))
         {
             if(!await _context.Stations.AnyAsync(s => s.Id == organizationId))
             {

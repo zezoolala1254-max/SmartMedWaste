@@ -16,6 +16,8 @@
         // constants, so they are built from the names above.
         public const string AnyRole = Admin + "," + Facility + "," + Carrier + "," + Station;
         public const string AdminOrFacility = Admin + "," + Facility;
+        public const string AdminOrCarrier = Admin + "," + Carrier;
+        public const string AdminOrStation = Admin + "," + Station;
         public const string StatusChangers = Admin + "," + Carrier + "," + Station;
         public const string Cancellers = Admin + "," + Facility + "," + Carrier;
 

@@ -16,7 +16,7 @@ namespace Smart_MedWaste.Controllers
 
         #region Queries & Views
 
-        [Authorize(Roles = "Admin,Facility,Station,Carrier")]
+        [Authorize(Roles = AppRoles.AnyRole)]
         public async Task<IActionResult> Index(int activePage = 1, int processedPage = 1, int cancelledPage = 1)
         {
             var user = await _userManager.GetUserAsync(User);
@@ -34,7 +34,7 @@ namespace Smart_MedWaste.Controllers
             return View(active);
         }
 
-        [Authorize(Roles = "Admin,Facility,Station,Carrier")]
+        [Authorize(Roles = AppRoles.AnyRole)]
         public async Task<IActionResult> Details(int id)
         {
             var user = await _userManager.GetUserAsync(User);
@@ -61,14 +61,14 @@ namespace Smart_MedWaste.Controllers
         #region Create Shipment
 
         [HttpGet]
-        [Authorize(Roles = "Facility,Admin")]
+        [Authorize(Roles = AppRoles.AdminOrFacility)]
         public IActionResult Create()
         {
             return View();
         }
 
         [HttpPost]
-        [Authorize(Roles = "Facility,Admin")]
+        [Authorize(Roles = AppRoles.AdminOrFacility)]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(CreateShipmentViewModel model)
         {
@@ -77,7 +77,7 @@ namespace Smart_MedWaste.Controllers
                 return Challenge();
 
             string role = GetPrimaryRole();
-            if(!user.FacilityId.HasValue && role == "Facility")
+            if(!user.FacilityId.HasValue && role == AppRoles.Facility)
             {
                 ModelState.AddModelError(string.Empty, "Your account is not linked to a Facility.");
             }
@@ -95,7 +95,7 @@ namespace Smart_MedWaste.Controllers
         #region Status Transitions
 
         [HttpPost]
-        [Authorize(Roles = "Admin,Carrier,Station")]
+        [Authorize(Roles = AppRoles.StatusChangers)]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateStatus(
             int id,
@@ -124,14 +124,14 @@ namespace Smart_MedWaste.Controllers
 
         private string GetPrimaryRole()
         {
-            if(User.IsInRole("Admin"))
-                return "Admin";
-            if(User.IsInRole("Station"))
-                return "Station";
-            if(User.IsInRole("Carrier"))
-                return "Carrier";
-            if(User.IsInRole("Facility"))
-                return "Facility";
+            if(User.IsInRole(AppRoles.Admin))
+                return AppRoles.Admin;
+            if(User.IsInRole(AppRoles.Station))
+                return AppRoles.Station;
+            if(User.IsInRole(AppRoles.Carrier))
+                return AppRoles.Carrier;
+            if(User.IsInRole(AppRoles.Facility))
+                return AppRoles.Facility;
             return string.Empty;
         }
 
@@ -160,7 +160,7 @@ namespace Smart_MedWaste.Controllers
         #region Cancel Shipment
 
         [HttpPost]
-        [Authorize(Roles = "Admin,Facility,Carrier")]
+        [Authorize(Roles = AppRoles.Cancellers)]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CancelShipment(int id, string? cancellationReason, string? rowVersion = null)
         {

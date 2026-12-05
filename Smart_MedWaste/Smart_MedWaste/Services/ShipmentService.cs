@@ -45,10 +45,10 @@ namespace Smart_MedWaste.Services
             var query = _context.Shipments.AsQueryable();
             switch(role)
             {
-                case "Admin":
+                case AppRoles.Admin:
                     return query;
 
-                case "Facility":
+                case AppRoles.Facility:
                     {
                         if(!user.FacilityId.HasValue)
                             return query.Where(s => false);
@@ -56,7 +56,7 @@ namespace Smart_MedWaste.Services
                         return query.Where(s => s.FacilityId == facilityId);
                     }
 
-                case "Carrier":
+                case AppRoles.Carrier:
                     {
                         if(!user.CarrierId.HasValue)
                             return query.Where(s => false);
@@ -65,7 +65,7 @@ namespace Smart_MedWaste.Services
                             || (s.CarrierId == null && s.Status == ShipmentStatus.Registered));
                     }
 
-                case "Station":
+                case AppRoles.Station:
                     {
                         if(!user.StationId.HasValue)
                             return query.Where(s => false);
@@ -111,7 +111,7 @@ namespace Smart_MedWaste.Services
             if(!ShipmentStatusPolicy.CanCancel(shipment.Status, role))
                 return false;
 
-            if(role == "Carrier")
+            if(role == AppRoles.Carrier)
                 return shipment.CarrierId.HasValue && shipment.CarrierId == user.CarrierId;
 
             return true;
@@ -160,7 +160,7 @@ namespace Smart_MedWaste.Services
             if(!TrySetOriginalRowVersion(shipment, rowVersion))
                 return new ShipmentResult(ShipmentOutcome.Invalid, "The page data is invalid. Please reload and try again.");
 
-            bool effectiveOverride = role == "Admin" && isEmergencyOverride;
+            bool effectiveOverride = role == AppRoles.Admin && isEmergencyOverride;
 
             if(!ShipmentStatusPolicy.CanTransition(shipment.Status, newStatus, role, effectiveOverride))
                 return new ShipmentResult(ShipmentOutcome.Invalid,
@@ -178,9 +178,10 @@ namespace Smart_MedWaste.Services
                         "Please enter a temperature between 0 and 2000 \u00B0C to mark the shipment as Processed.");
             }
 
+            var previousStatus = shipment.Status;
             shipment.Status = newStatus;
 
-            if(user.CarrierId.HasValue && (!shipment.CarrierId.HasValue || role == "Carrier"))
+            if(user.CarrierId.HasValue && (!shipment.CarrierId.HasValue || role == AppRoles.Carrier))
             {
                 shipment.CarrierId = user.CarrierId.Value;
             }
@@ -189,9 +190,10 @@ namespace Smart_MedWaste.Services
                 ? $"Status updated to {newStatus}."
                 : notes.Trim();
 
+            // The override is an audited action: the history says who forced which change and from where.
             if(effectiveOverride)
             {
-                logNotes = $"[EMERGENCY OVERRIDE] {logNotes}";
+                logNotes = $"[EMERGENCY OVERRIDE] {user.Email ?? user.UserName ?? user.Id} forced {previousStatus} -> {newStatus}. {logNotes}";
             }
 
             if(newStatus == ShipmentStatus.Processed)

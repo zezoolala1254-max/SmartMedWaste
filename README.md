@@ -75,7 +75,7 @@ On startup the app creates the four roles and an admin account (`admin@smartmedw
 
 This is a learning project and not production-ready.
 
-- Automated tests cover only the status transition policy (xUnit, `Smart_MedWaste.Tests`). Controllers and services have no tests yet.
+- 204 xUnit tests in `Smart_MedWaste.Tests` cover the status and cancel policy, the shipment service queries and the HTTP endpoints. Run them from the repository root with `dotnet test Smart_MedWaste/Smart_MedWaste.Tests/Smart_MedWaste.Tests.csproj`.
 - No driver mobile app or GPS tracking. The QR code only links to the shipment page.
 - A pending QR sign-in code is kept in memory, so it is lost if the app restarts.
 - The free host can be slow after a period of inactivity.
